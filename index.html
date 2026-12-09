@@ -1,2 +1,87 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>BoardWatch Chess</title></head><body><main><h1>BoardWatch Chess</h1><p>Open the full app package from the provided ZIP to deploy the complete camera and chessboard interface.</p></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>BoardWatch Chess</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1b2430;--muted:#9eacbd;--accent:#78d6a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:18px;display:grid;gap:14px}
+h1{font-size:25px;margin:0}p{color:var(--muted);margin:5px 0 0;line-height:1.45}
+header,.panel{background:var(--panel);border:1px solid #2b3949;border-radius:16px;padding:15px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.camera-wrap{position:relative;background:#05080c;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:contain;display:block;transform:scaleX(1)}
+#overlay{position:absolute;inset:0;pointer-events:none}
+.status{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#687789}.dot.on{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+button,input,select{font:inherit}button{background:#263548;color:white;border:1px solid #40536a;padding:10px 13px;border-radius:10px;cursor:pointer}
+button.primary{background:#226b4b;border-color:#348e67}button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}
+input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;border-radius:9px;padding:10px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #536274;border-radius:5px;overflow:hidden;margin-top:10px}
+.sq{display:grid;place-items:center;position:relative;font-size:clamp(23px,5vw,43px);cursor:pointer;user-select:none}
+.light{background:#eee3cc;color:#1b2430}.dark{background:#78916f;color:#1b2430}
+.sq.selected{outline:4px solid #ffd45a;outline-offset:-4px}.sq .coord{position:absolute;font-size:9px;left:4px;top:2px;opacity:.65}
+.metric{font-size:25px;font-weight:700}.small{font-size:12px;color:var(--muted)}
+.moves{max-height:120px;overflow:auto;color:#d4deea;font-variant-numeric:tabular-nums}
+.best{padding:12px;border-radius:10px;background:#142b22;border:1px solid #2d654c;margin-top:10px}
+.notice{font-size:12px;color:#c7b98d;line-height:1.45;margin-top:10px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}main{padding:12px}.sq{font-size:clamp(23px,9vw,42px)}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>BoardWatch Chess</h1><p>Live camera view with a chess position editor and engine analysis.</p></header>
+<div class="layout">
+<section class="panel">
+<h2 style="margin:0 0 10px;font-size:18px">Live camera</h2>
+<div class="camera-wrap"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas></div>
+<div hidden><canvas id="uploadedImage"></canvas><canvas id="sobelCanvas"></canvas><canvas id="resultCanvas"></canvas></div>
+<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div>
+<div class="controls"><button class="primary" id="start">Start camera</button><button id="stop" disabled>Stop camera</button></div>
+<div class="controls"><button id="recognize" disabled>Load piece recognition</button><button id="autoScan" disabled>Start auto scan</button></div>
+<div class="small" id="visionStatus">Piece recognition is not loaded.</div>
+<div class="notice">Point the rear camera at a chessboard on another screen. Keep the whole board centered, straight-on and filling most of the camera view. Recognition works best with a clear, standard 2D board and low screen glare.</div>
+</section>
+<section class="panel">
+<h2 style="margin:0;font-size:18px">Position &amp; engine</h2><div class="metric" id="eval">Engine idle</div><div class="small" id="engineStatus">Load the engine to analyze a position.</div><div class="best" id="best">Best move will appear here.</div>
+<label for="fen">FEN position</label><input id="fen" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
+<div class="controls"><button id="load">Load FEN</button><button id="reset">Starting position</button><button class="primary" id="analyze">Analyze position</button></div>
+<label>Tap squares to edit the board</label><div class="board" id="board"></div>
+<div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div>
+</section></div>
+<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@0.12.5"></script>
+<script src="https://cdn.jsdelivr.net/gh/Elucidation/ChessboardFenTensorflowJs@master/filters.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Elucidation/ChessboardFenTensorflowJs@master/chessbot_tensorflow_model.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Elucidation/ChessboardFenTensorflowJs@master/chessboard_detection.js"></script>
+<script>
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+let squares=Array(64).fill(''),side='w',worker=null,stream=null,selected=-1,predictor=null,scanTimer=null,lastDetected='',stableCount=0,visionBusy=false;
+const board=document.getElementById('board'),fenInput=document.getElementById('fen');
+function parseFen(fen){const parts=fen.trim().split(/\s+/);if(parts.length<2)throw Error('FEN needs a board and side to move');const rows=parts[0].split('/');if(rows.length!==8)throw Error('FEN must contain 8 ranks');const arr=[];for(const row of rows){let line=[];for(const c of row){if(/[1-8]/.test(c))line.push(...Array(+c).fill(''));else if(glyph[c])line.push(c);else throw Error('Invalid piece in FEN');}if(line.length!==8)throw Error('Each rank must contain 8 squares');arr.push(...line);}if(arr.filter(x=>x==='K').length!==1||arr.filter(x=>x==='k').length!==1)throw Error('Position must have one king per side');return{arr,side:parts[1]};}
+function makeFen(){let rows=[];for(let r=0;r<8;r++){let s='',empty=0;for(let c=0;c<8;c++){let p=squares[r*8+c];if(!p)empty++;else{if(empty)s+=empty,empty=0;s+=p;}}if(empty)s+=empty;rows.push(s);}return rows.join('/')+' '+side+' - - 0 1';}
+function draw(){board.innerHTML='';for(let i=0;i<64;i++){let el=document.createElement('div');el.className='sq '+(((Math.floor(i/8)+i%8)%2)?'dark':'light')+(selected===i?' selected':'');let p=squares[i];el.textContent=p?glyph[p]:'';el.title='abcdefgh'[i%8]+(8-Math.floor(i/8));el.onclick=()=>{squares[i]=document.getElementById('piece').value;selected=i;fenInput.value=makeFen();draw();};board.appendChild(el);}}
+function setFen(f){let p=parseFen(f);squares=p.arr;side=p.side;fenInput.value=f;draw();document.getElementById('turn').textContent='Side to move: '+(side==='w'?'White':'Black');}
+document.getElementById('load').onclick=()=>{try{setFen(fenInput.value);document.getElementById('engineStatus').textContent='Position loaded.';}catch(e){alert(e.message)}};
+document.getElementById('reset').onclick=()=>setFen(START);
+document.getElementById('turn').onclick=()=>{side=side==='w'?'b':'w';fenInput.value=makeFen();document.getElementById('turn').textContent='Side to move: '+(side==='w'?'White':'Black');};
+function camera(on){document.getElementById('dot').classList.toggle('on',on);document.getElementById('camStatus').textContent=on?'Camera is live':'Camera is off';}
+document.getElementById('start').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Open this page from an HTTPS website in Safari to use the camera.');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});let v=document.getElementById('video');v.srcObject=stream;await v.play();camera(true);document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;document.getElementById('recognize').disabled=false;}catch(e){document.getElementById('camStatus').textContent='Camera unavailable: '+e.message;}};
+document.getElementById('stop').onclick=()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;document.getElementById('video').srcObject=null;camera(false);document.getElementById('start').disabled=false;document.getElementById('stop').disabled=true;document.getElementById('recognize').disabled=true;};
+const MODEL_BASE='https://cdn.jsdelivr.net/gh/Elucidation/ChessboardFenTensorflowJs@master/frozen_model/';
+document.getElementById('recognize').onclick=async()=>{const status=document.getElementById('visionStatus');if(predictor){status.textContent='Recognition model is ready.';document.getElementById('autoScan').disabled=false;return;}status.textContent='Loading recognition model… keep this page open.';document.getElementById('recognize').disabled=true;try{if(!window.tf)throw Error('TensorFlow.js did not load. Check your internet connection and reload.');predictor=await tf.loadFrozenModel(MODEL_BASE+'tensorflowjs_model.pb',MODEL_BASE+'weights_manifest.json');status.textContent='Recognition ready. Start auto scan.';document.getElementById('autoScan').disabled=false;document.getElementById('recognize').textContent='Recognition ready';}catch(e){predictor=null;status.textContent='Model failed to load: '+e.message;document.getElementById('recognize').disabled=false;}};
+function scanFrame(){if(!predictor||!stream||visionBusy)return;const video=document.getElementById('video');if(video.readyState<2||!video.videoWidth)return;visionBusy=true;try{const frame=document.createElement('canvas');frame.width=video.videoWidth;frame.height=video.videoHeight;frame.getContext('2d').drawImage(video,0,0,frame.width,frame.height);processLoadedImage(frame);const detected=runPrediction();const candidate=detected.fen+' '+side+' - - 0 1';if(candidate===lastDetected)stableCount++;else{lastDetected=candidate;stableCount=1;}document.getElementById('visionStatus').textContent='Scanning… position check '+Math.min(stableCount,2)+'/2';if(stableCount>=2){try{setFen(candidate);document.getElementById('visionStatus').textContent='Board recognized and updated. Check the position and side to move.';}catch(err){document.getElementById('visionStatus').textContent='Board found, but the position needs a clearer view or manual correction.';}}}catch(e){document.getElementById('visionStatus').textContent='Could not read the board. Center it and reduce glare.';}finally{visionBusy=false;}}
+function startAutoScan(){if(!predictor){document.getElementById('visionStatus').textContent='Load the recognition model first.';return;}if(!stream){document.getElementById('visionStatus').textContent='Start the camera first.';return;}stopAutoScan();lastDetected='';stableCount=0;scanFrame();scanTimer=setInterval(scanFrame,1400);document.getElementById('autoScan').textContent='Stop auto scan';}
+function stopAutoScan(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}const b=document.getElementById('autoScan');if(b)b.textContent='Start auto scan';}
+document.getElementById('autoScan').onclick=()=>{if(scanTimer)stopAutoScan();else startAutoScan();};
+function startEngine(){if(worker)return;try{worker=new Worker('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-16.0.0.js');worker.onmessage=e=>{let s=String(e.data);if(s.includes('uciok'))worker.postMessage('isready');if(s.includes('readyok'))document.getElementById('engineStatus').textContent='Stockfish ready.';if(s.startsWith('info ')){let cp=s.match(/score cp (-?\d+)/),mate=s.match(/score mate (-?\d+)/);if(cp)document.getElementById('eval').textContent=(+cp[1]/100).toFixed(2);if(mate)document.getElementById('eval').textContent='Mate in '+mate[1];}if(s.startsWith('bestmove')){let m=s.split(/\s+/)[1];document.getElementById('best').textContent=m&&m!=='(none)'?'Best move: '+m:'No legal move found';}};worker.onerror=()=>{document.getElementById('engineStatus').textContent='Engine could not load. Check internet access.';worker=null;};worker.postMessage('uci');}catch(e){document.getElementById('engineStatus').textContent='Engine unavailable.';}}
+document.getElementById('analyze').onclick=()=>{try{parseFen(fenInput.value);startEngine();if(!worker){document.getElementById('engineStatus').textContent='Could not start engine.';return;}document.getElementById('engineStatus').textContent='Analyzing…';document.getElementById('lines').textContent='Searching position…';worker.postMessage('stop');worker.postMessage('position fen '+fenInput.value.trim());worker.postMessage('go depth 15');}catch(e){alert(e.message)}};
+setFen(START);window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());});
+</script>
+</body></html>
