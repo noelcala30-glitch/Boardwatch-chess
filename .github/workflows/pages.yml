@@ -23,6 +23,11 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Download Stockfish 19 browser engine
+        run: |
+          mkdir -p engine
+          curl -fL https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.js -o engine/stockfish-19-lite-single.js
+          curl -fL https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.wasm -o engine/stockfish-19-lite-single.wasm
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
