@@ -24,7 +24,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 .board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #536274;border-radius:5px;overflow:hidden;margin-top:10px}
 .sq{display:grid;place-items:center;position:relative;font-size:clamp(23px,5vw,43px);cursor:pointer;user-select:none}
 .light{background:#eee3cc;color:#1b2430}.dark{background:#78916f;color:#1b2430}
-.sq.selected{outline:4px solid #ffd45a;outline-offset:-4px}.sq.target:after{content:"";width:28%;height:28%;border-radius:50%;background:#163b2a;opacity:.62;position:absolute}.sq.capture:after{content:"";position:absolute;inset:4px;border:4px solid #163b2a;border-radius:50%;opacity:.65}.sq .coord{position:absolute;font-size:9px;left:4px;top:2px;opacity:.65}
+.sq.selected{outline:4px solid #f6c453;outline-offset:-4px}.sq.last{background:#c9b458}.sq.target:after{content:"";width:26%;height:26%;border-radius:50%;background:#163b2a;opacity:.62;position:absolute}.sq.capture:after{content:"";position:absolute;inset:3px;border:4px solid #163b2a;border-radius:50%;opacity:.65}.sq .coord{position:absolute;font-size:10px;font-weight:700;left:4px;top:2px;opacity:.75;pointer-events:none}.sq{border:0;padding:0;min-width:0;min-height:0}.move-list{display:grid;grid-template-columns:42px 1fr 1fr;gap:6px;margin-top:10px}.move-list div{padding:7px 9px;border-radius:6px;background:#111a24;font-variant-numeric:tabular-nums}
 .metric{font-size:25px;font-weight:700}.small{font-size:12px;color:var(--muted)}
 .moves{max-height:120px;overflow:auto;color:#d4deea;font-variant-numeric:tabular-nums}
 .best{padding:12px;border-radius:10px;background:#142b22;border:1px solid #2d654c;margin-top:10px}
@@ -40,7 +40,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <h2 style="margin:0 0 10px;font-size:18px">Live camera</h2>
 <div class="camera-wrap"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas></div>
 <div hidden><canvas id="uploadedImage"></canvas><canvas id="sobelCanvas"></canvas><canvas id="resultCanvas"></canvas></div>
-<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div>
+<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div><div class="controls"><select id="cameraChoice" aria-label="Camera choice"><option value="environment">Rear camera</option><option value="user">Front camera</option></select></div>
 <div class="controls"><button class="primary" id="start">Start camera</button><button id="stop" disabled>Stop camera</button></div>
 <div class="controls"><button id="recognize" disabled>Load fast recognition</button><button id="autoScan" disabled>Start live scan</button></div>
 <div class="small" id="visionStatus">Piece recognition is not loaded.</div>
@@ -52,7 +52,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <div class="controls"><button id="load">Load FEN</button><button id="reset">Starting position</button><button class="primary" id="analyze">Analyze position</button></div>
 <label>Manual chessboard</label><div class="board" id="board"></div>
 <div class="controls"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="copyFen">Copy FEN</button></div><div class="small" id="manualStatus">Tap a piece, then a highlighted square to move it legally.</div>
-<div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><div class="small" id="moveHistory">No moves yet.</div>
+<div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><h3 style="font-size:14px;margin:14px 0 5px">Move list</h3><div id="moveHistory" class="move-list"></div>
 </section></div>
 <section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
 </main>
@@ -67,67 +67,56 @@ function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('I
 function squareAt(i){const r=Math.floor(i/8),c=i%8;return String.fromCharCode(97+(flipped?7-c:c))+(flipped?r+1:8-r);}
 function targets(){return selected?game.moves({square:selected,verbose:true}).map(m=>m.to):[];}
 function draw(){
- board.innerHTML='';const pieces=game.board(),dest=targets();
+ board.innerHTML='';const pieces=game.board(),dest=targets(),hist=game.history({verbose:true}),last=hist[hist.length-1];
  for(let i=0;i<64;i++){const sq=squareAt(i),file=sq.charCodeAt(0)-97,rank=8-Number(sq[1]),p=pieces[rank][file],el=document.createElement('button');
- el.type='button';el.className='sq '+(((rank+file)%2)?'dark':'light');if(selected===sq)el.classList.add('selected');if(dest.includes(sq))el.classList.add(p?'capture':'target');
- el.textContent=p?glyph[p.color==='w'?p.type.toUpperCase():p.type]:'';el.title=sq;el.onclick=()=>tapSquare(sq);board.appendChild(el);}
- fenInput.value=game.fen();$('turn').textContent='Side to move: '+(game.turn()==='w'?'White':'Black');
- $('editMode').textContent='Edit position: '+(editMode?'On':'Off');$('undo').disabled=game.history().length===0;
- $('moveHistory').textContent=game.history().length?game.history().map((m,i)=>(Math.floor(i/2)+1)+(i%2?'. ':'... ')+m).join('  '):'No moves yet.';
+ el.type='button';el.className='sq '+(((rank+file)%2)?'dark':'light');if(selected===sq)el.classList.add('selected');if(dest.includes(sq))el.classList.add(p?'capture':'target');if(last&&(last.from===sq||last.to===sq))el.classList.add('last');
+ el.textContent=p?glyph[p.color==='w'?p.type.toUpperCase():p.type]:'';const coord=document.createElement('span');coord.className='coord';coord.textContent=(file===0?sq[1]:'')+(rank===7?String.fromCharCode(97+file):'');el.appendChild(coord);el.title=sq;el.onclick=()=>tapSquare(sq);board.appendChild(el);}
+ fenInput.value=game.fen();$('turn').textContent='Side to move: '+(game.turn()==='w'?'White':'Black');$('editMode').textContent='Edit position: '+(editMode?'On':'Off');$('undo').disabled=hist.length===0;
+ const list=$('moveHistory');list.innerHTML='';['Move','White','Black'].forEach(t=>{const d=document.createElement('div');d.textContent=t;list.appendChild(d);});
+ for(let i=0;i<hist.length;i+=2){[String(Math.floor(i/2)+1)+'.',hist[i].san,hist[i+1]?hist[i+1].san:'…'].forEach(t=>{const d=document.createElement('div');d.textContent=t;list.appendChild(d);});}
  $('manualStatus').textContent=(editMode?'Edit mode: choose a piece, then tap a square. ':'')+(game.in_checkmate()?'Checkmate':game.in_stalemate()?'Stalemate':game.in_draw()?'Draw':game.in_check()?'Check':(game.turn()==='w'?'White':'Black')+' to move');
 }
-function tapSquare(sq){
- if(editMode){const v=$('piece').value;if(v==='')game.remove(sq);else game.put({type:v.toLowerCase(),color:v===v.toUpperCase()?'w':'b'},sq);game=new Chess(game.fen());selected=null;draw();return;}
- if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;draw();return;}}
- const p=game.get(sq);selected=p&&p.color===game.turn()?sq:null;draw();
-}
+function tapSquare(sq){if(editMode){const v=$('piece').value;if(v==='')game.remove(sq);else game.put({type:v.toLowerCase(),color:v===v.toUpperCase()?'w':'b'},sq);game=new Chess(game.fen());selected=null;draw();return;}
+ if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;draw();return;}}const p=game.get(sq);selected=p&&p.color===game.turn()?sq:null;draw();}
 $('load').onclick=()=>{try{setFen(fenInput.value);$('engineStatus').textContent='Position loaded.';}catch(e){alert(e.message)}};
 $('reset').onclick=()=>{editMode=false;setFen(START);};
 $('turn').onclick=()=>{const f=game.fen().split(' ');f[1]=game.turn()==='w'?'b':'w';try{setFen(f.join(' '));}catch(e){alert(e.message)}};
-$('editMode').onclick=()=>{editMode=!editMode;selected=null;draw();};
-$('undo').onclick=()=>{game.undo();selected=null;draw();};
-$('flip').onclick=()=>{flipped=!flipped;draw();};
+$('editMode').onclick=()=>{editMode=!editMode;selected=null;draw();};$('undo').onclick=()=>{game.undo();selected=null;draw();};$('flip').onclick=()=>{flipped=!flipped;draw();};
 $('copyFen').onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());$('manualStatus').textContent='FEN copied.';}catch(e){$('manualStatus').textContent='Copy unavailable. Select the FEN field to copy.';}};
-function camera(on){$('dot').classList.toggle('on',on);$('camStatus').textContent=on?'Camera is live':'Camera is off';}
-$('start').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});$('video').srcObject=stream;await $('video').play();camera(true);$('start').disabled=true;$('stop').disabled=false;$('recognize').disabled=false;}catch(e){$('camStatus').textContent='Camera unavailable: '+e.message;}};
+function camera(on){$('dot').classList.toggle('on',on);$('camStatus').textContent=on?'Camera live · '+$('video').videoWidth+'×'+$('video').videoHeight:'Camera is off';}
+async function startCamera(){try{
+ if(!window.isSecureContext)throw Error('Open the HTTPS github.io link directly in Safari.');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Camera access is unavailable in this browser. Open in Safari.');
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ const facing=$('cameraChoice').value;let constraints={audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}};
+ try{stream=await navigator.mediaDevices.getUserMedia(constraints);}catch(first){stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});}
+ const v=$('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();camera(true);$('start').disabled=true;$('stop').disabled=false;$('recognize').disabled=false;
+ const track=stream.getVideoTracks()[0];if(track){const s=track.getSettings();$('camStatus').textContent='Camera live · '+(s.width||v.videoWidth)+'×'+(s.height||v.videoHeight);}
+ }catch(e){let msg=e.name==='NotAllowedError'?'Camera permission denied. Allow camera access for Safari in iPhone Settings.':e.name==='NotReadableError'?'Camera is busy in another app. Close other camera apps and retry.':e.name==='NotFoundError'?'No camera found.':(e.message||'Camera failed.');$('camStatus').textContent=msg;$('visionStatus').textContent=msg;}}
+$('start').onclick=startCamera;$('cameraChoice').onchange=()=>{if(stream)startCamera();};
 $('stop').onclick=()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;camera(false);$('start').disabled=false;$('stop').disabled=true;$('recognize').disabled=true;};
-$('recognize').onclick=async()=>{
- if(recognizer){$('autoScan').disabled=false;$('visionStatus').textContent='Model is ready. Start live scan.';return;}
- $('visionStatus').textContent='Loading fast on-device model…';$('recognize').disabled=true;
- try{
-  const mod=await import('https://esm.sh/@scoriiu/fenshot?bundle');
-  resolveOrientationFn=mod.resolveOrientation;placementToFenFn=mod.placementToFen;
-  recognizer=mod.createRecognizer({modelUrl:'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@latest/model/chess-tiles-v2.onnx',wasmPaths:'https://cdn.jsdelivr.net/npm/onnxruntime-web@latest/dist/'});
-  recognizer.warmUp();$('recognize').textContent='Model ready';$('autoScan').disabled=false;
-  $('visionStatus').textContent='Model loaded. Warming up for the first scan…';
- }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+e.message;$('recognize').disabled=false;}
-};
-async function scanFrame(){
- if(!recognizer||!stream||scanBusy)return;const video=$('video');if(video.readyState<2||!video.videoWidth)return;
- scanBusy=true;
- try{
-  const bitmap=await createImageBitmap(video),result=await recognizer.recognize(bitmap);bitmap.close();
-  if(!result){lastDetected='';stableCount=0;$('visionStatus').textContent='No 2D board found. Keep all 64 squares visible and straight.';return;}
-  if(!result.reliable){lastDetected='';stableCount=0;$('visionStatus').textContent='Board found but uncertain: weakest square '+Math.round(result.minConfidence*100)+'%. Reduce glare or edit manually.';return;}
-  const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());
-  if(fen===lastDetected)stableCount++;else{lastDetected=fen;stableCount=1;}
-  $('visionStatus').textContent='Recognizing… '+Math.min(stableCount,2)+'/2 stable frames · '+Math.round(result.meanConfidence*100)+'% average confidence';
-  if(stableCount>=2){setFen(fen);$('visionStatus').textContent='Board synced · '+Math.round(result.meanConfidence*100)+'% confidence. Verify whose turn it is.';}
- }catch(e){$('visionStatus').textContent='Recognition error: '+(e.message||'try again');}
- finally{scanBusy=false;}
-}
-function scanLoop(){if(!scanTimer)return;scanFrame().finally(()=>{if(scanTimer)scanTimer=setTimeout(scanLoop,650);});}
-function startAutoScan(){if(!recognizer||!stream){$('visionStatus').textContent='Start the camera and load the model first.';return;}stopAutoScan();lastDetected='';stableCount=0;scanTimer=true;$('autoScan').textContent='Stop live scan';scanLoop();}
+$('recognize').onclick=async()=>{if(recognizer){$('autoScan').disabled=false;$('visionStatus').textContent='Recognition model ready. Start live scan.';return;}
+ $('visionStatus').textContent='Loading Fenshot 0.1.6 and ONNX runtime…';$('recognize').disabled=true;
+ try{const mod=await import('https://esm.sh/@scoriiu/fenshot@0.1.6?bundle');resolveOrientationFn=mod.resolveOrientation;placementToFenFn=mod.placementToFen;
+ recognizer=mod.createRecognizer({modelUrl:'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@0.1.6/model/chess-tiles-v2.onnx',wasmPaths:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/'});
+ recognizer.warmUp();$('visionStatus').textContent='Model is warming up. First scan may take a moment.';$('recognize').textContent='Model loaded';$('autoScan').disabled=false;
+ }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+(e.message||e);$('recognize').disabled=false;}};
+async function scanFrame(){if(!recognizer||!stream||scanBusy)return;const v=$('video');if(v.readyState<2||!v.videoWidth)return;scanBusy=true;
+ try{const bitmap=await createImageBitmap(v);let result;try{result=await recognizer.recognize(bitmap);}finally{bitmap.close();}
+ if(!result){lastDetected='';stableCount=0;$('visionStatus').textContent='No board detected. Fill the frame with the whole flat 2D board.';return;}
+ if(!result.reliable){lastDetected='';stableCount=0;$('visionStatus').textContent='Board detected but uncertain. Weakest square '+Math.round(result.minConfidence*100)+'%. Hold steady and reduce glare.';return;}
+ const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());if(fen===lastDetected)stableCount++;else{lastDetected=fen;stableCount=1;}
+ $('visionStatus').textContent='Live scan '+Math.min(stableCount,2)+'/2 · '+Math.round(result.meanConfidence*100)+'% average confidence';
+ if(stableCount>=2){setFen(fen);$('visionStatus').textContent='Position synced · '+Math.round(result.meanConfidence*100)+'% confidence. Confirm whose turn it is.';}
+ }catch(e){$('visionStatus').textContent='Scan failed: '+(e.message||'unknown error');}finally{scanBusy=false;}}
+function scanLoop(){if(!scanTimer)return;scanFrame().finally(()=>{if(scanTimer)scanTimer=setTimeout(scanLoop,700);});}
+function startAutoScan(){if(!recognizer||!stream){$('visionStatus').textContent='Start the camera and load recognition first.';return;}stopAutoScan();lastDetected='';stableCount=0;scanTimer=true;$('autoScan').textContent='Stop live scan';scanLoop();}
 function stopAutoScan(){if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}$('autoScan').textContent='Start live scan';}
 $('autoScan').onclick=()=>scanTimer?stopAutoScan():startAutoScan();
-function startEngine(){
- if(worker)return;try{worker=new Worker('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-16.0.0.js');
- worker.onmessage=e=>{const s=String(e.data);if(s.includes('uciok'))worker.postMessage('isready');if(s.includes('readyok'))$('engineStatus').textContent='Stockfish ready.';
+function startEngine(){if(worker)return;try{worker=new Worker('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-16.0.0.js');worker.onmessage=e=>{const s=String(e.data);if(s.includes('uciok'))worker.postMessage('isready');if(s.includes('readyok'))$('engineStatus').textContent='Stockfish ready.';
  if(s.startsWith('info ')){const cp=s.match(/score cp (-?\d+)/),mate=s.match(/score mate (-?\d+)/);if(cp)$('eval').textContent=(+cp[1]/100).toFixed(2);if(mate)$('eval').textContent='Mate in '+mate[1];}
  if(s.startsWith('bestmove')){const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+m:'No legal move found';}};
- worker.onerror=()=>{$('engineStatus').textContent='Engine could not load.';worker=null;};worker.postMessage('uci');
- }catch(e){$('engineStatus').textContent='Engine unavailable.';}
-}
+ worker.onerror=()=>{$('engineStatus').textContent='Engine could not load.';worker=null;};worker.postMessage('uci');}catch(e){$('engineStatus').textContent='Engine unavailable.';}}
 $('analyze').onclick=()=>{startEngine();if(!worker)return;$('engineStatus').textContent='Analyzing…';$('lines').textContent='Searching position…';worker.postMessage('stop');worker.postMessage('position fen '+game.fen());worker.postMessage('go depth 15');};
 setFen(START);window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());});
 </script>
