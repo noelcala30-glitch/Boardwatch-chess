@@ -123,7 +123,7 @@ async function loadRecognition(){if(recognizer){$('autoScan').disabled=false;$('
  $('visionStatus').textContent='Loading Fenshot 0.1.6 and ONNX runtime…';$('recognize').disabled=true;
  try{const mod=await import('https://esm.sh/@scoriiu/fenshot@0.1.6?bundle');resolveOrientationFn=mod.resolveOrientation;placementToFenFn=mod.placementToFen;
  recognizer=mod.createRecognizer({modelUrl:'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@0.1.6/model/chess-tiles-v2.onnx',wasmPaths:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/'});
- await recognizer.warmUp();$('visionStatus').textContent='Recognition model ready. Start live scan.';$('recognize').textContent='Model ready';$('autoScan').disabled=false;
+ await recognizer.warmUp();$('visionStatus').textContent='Recognition model ready · starting live scan.';$('recognize').textContent='Model ready';$('autoScan').disabled=false;return true;
  }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+(e.message||e);$('recognize').disabled=false;return false;}}$('recognize').onclick=loadRecognition;
 function drawDetectedBoard(result,sourceWidth,sourceHeight){
  const canvas=$('overlay'),video=$('video'),wrap=video.parentElement;
