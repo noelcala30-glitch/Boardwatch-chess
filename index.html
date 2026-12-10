@@ -69,10 +69,11 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let game=new Chess(),worker=null,stream=null,selected=null,flipped=false,editMode=false;
-let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map();
+let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map(),autoAnalysisTimer=null;
 let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null;
 const board=document.getElementById('board'),fenInput=document.getElementById('fen'),$=id=>document.getElementById(id);
-function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');game=next;selected=null;draw();}
+function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');if(next.fen()===game.fen())return;game=next;selected=null;draw();queueAutoAnalysis();}
+function queueAutoAnalysis(){clearTimeout(autoAnalysisTimer);$('engineStatus').textContent='Position changed · auto analysis queued';$('best').textContent='Waiting for Stockfish 19…';autoAnalysisTimer=setTimeout(()=>runAnalysis(game.fen()),350);}
 function squareAt(i){const r=Math.floor(i/8),c=i%8;return String.fromCharCode(97+(flipped?7-c:c))+(flipped?r+1:8-r);}
 function targets(){return selected?game.moves({square:selected,verbose:true}).map(m=>m.to):[];}
 function draw(){
@@ -87,12 +88,12 @@ function draw(){
  $('manualStatus').textContent=(editMode?'Edit mode: choose a piece, then tap a square. ':'')+(game.in_checkmate()?'Checkmate':game.in_stalemate()?'Stalemate':game.in_draw()?'Draw':game.in_check()?'Check':(game.turn()==='w'?'White':'Black')+' to move');
  renderEngineArrows();
 }
-function tapSquare(sq){if(editMode){const v=$('piece').value;if(v==='')game.remove(sq);else game.put({type:v.toLowerCase(),color:v===v.toUpperCase()?'w':'b'},sq);game=new Chess(game.fen());selected=null;draw();return;}
- if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;draw();return;}}const p=game.get(sq);selected=p&&p.color===game.turn()?sq:null;draw();}
+function tapSquare(sq){if(editMode){const v=$('piece').value;if(v==='')game.remove(sq);else game.put({type:v.toLowerCase(),color:v===v.toUpperCase()?'w':'b'},sq);game=new Chess(game.fen());selected=null;draw();queueAutoAnalysis();return;}
+ if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});if(m){selected=null;draw();queueAutoAnalysis();return;}}const p=game.get(sq);selected=p&&p.color===game.turn()?sq:null;draw();}
 $('load').onclick=()=>{try{setFen(fenInput.value);$('engineStatus').textContent='Position loaded.';}catch(e){alert(e.message)}};
 $('reset').onclick=()=>{editMode=false;setFen(START);};
 $('turn').onclick=()=>{const f=game.fen().split(' ');f[1]=game.turn()==='w'?'b':'w';try{setFen(f.join(' '));}catch(e){alert(e.message)}};
-$('editMode').onclick=()=>{editMode=!editMode;selected=null;draw();};$('undo').onclick=()=>{game.undo();selected=null;draw();};$('flip').onclick=()=>{flipped=!flipped;draw();};
+$('editMode').onclick=()=>{editMode=!editMode;selected=null;draw();};$('undo').onclick=()=>{if(game.undo()){selected=null;draw();queueAutoAnalysis();}};$('flip').onclick=()=>{flipped=!flipped;draw();};
 $('copyFen').onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());$('manualStatus').textContent='FEN copied.';}catch(e){$('manualStatus').textContent='Copy unavailable. Select the FEN field to copy.';}};
 function camera(on){$('dot').classList.toggle('on',on);$('camStatus').textContent=on?'Camera live · '+$('video').videoWidth+'×'+$('video').videoHeight:'Camera is off';}
 async function applyCameraSettings(){if(!cameraTrack)return;const width=+$('resolutionChoice').value;try{await cameraTrack.applyConstraints({width:{ideal:width},height:{ideal:Math.round(width*9/16)}});}catch(e){$('camStatus').textContent='Camera active · selected resolution not supported, using device default.';}updateCameraControls();}
