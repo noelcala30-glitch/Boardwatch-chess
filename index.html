@@ -36,7 +36,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 .moves{max-height:120px;overflow:auto;color:#d4deea;font-variant-numeric:tabular-nums}
 .best{padding:12px;border-radius:10px;background:#142b22;border:1px solid #2d654c;margin-top:10px}
 .notice{font-size:12px;color:#c7b98d;line-height:1.45;margin-top:10px}
-@media(max-width:720px){.layout{grid-template-columns:1fr}main{padding:12px}.sq{font-size:clamp(23px,9vw,42px)}}
+@media(max-width:720px){main{padding:8px;gap:8px}.layout{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:7px;align-items:start}.panel{padding:8px;border-radius:12px}.camera-wrap{aspect-ratio:3/4}.camera-guide{inset:8%}.sq{font-size:clamp(15px,5.7vw,27px)}.piece{font-size:clamp(16px,5.8vw,27px)}.board{border-width:5px;margin-top:7px}.camera-tools{gap:5px}.camera-tools button,.controls button{padding:7px 5px;font-size:11px}.controls{gap:5px}.controls select{font-size:11px;padding:7px 4px}.panel h2{font-size:15px!important}.metric{font-size:19px}#fen{font-size:10px;padding:7px}.small,.notice{font-size:10px}.sq .coord{font-size:7px;left:2px;top:1px}.best{padding:8px;font-size:12px}.move-list{grid-template-columns:26px 1fr 1fr;gap:3px}.move-list div{padding:5px 3px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -113,15 +113,17 @@ async function startCamera(){try{
  const v=$('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();cameraTrack=stream.getVideoTracks()[0]||null;camera(true);
  $('start').disabled=true;$('stop').disabled=false;$('recognize').disabled=false;$('captureScan').disabled=false;
  if(cameraTrack){const s=cameraTrack.getSettings();$('camStatus').textContent='Camera live · '+(s.width||v.videoWidth)+'×'+(s.height||v.videoHeight);try{await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'},{exposureMode:'continuous'},{whiteBalanceMode:'continuous'}]});}catch(e){}await refreshCameraControls();}
+ $('visionStatus').textContent='Camera connected · loading automatic recognition…';
+ const ready=await loadRecognition();if(ready)startAutoScan();
  }catch(e){let msg=e.name==='NotAllowedError'?'Camera permission denied. Allow camera access for Safari in iPhone Settings.':e.name==='NotReadableError'?'Camera is busy in another app. Close other camera apps and retry.':e.name==='NotFoundError'?'No camera found.':(e.message||'Camera failed.');$('camStatus').textContent=msg;$('visionStatus').textContent=msg;}}
 $('start').onclick=startCamera;$('focus').onclick=async()=>{if(!cameraTrack||!cameraCaps?.focusMode?.includes('continuous'))return;try{await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});$('camStatus').textContent='Continuous autofocus enabled.';}catch(e){$('camStatus').textContent='Continuous autofocus is not supported on this camera.';}};$('cameraChoice').onchange=()=>{if(stream)startCamera();};$('resolutionChoice').onchange=()=>{if(stream)applyCameraSettings();};$('zoom').oninput=async()=>{if(cameraTrack){try{await cameraTrack.applyConstraints({advanced:[{zoom:+$('zoom').value}]});$('zoomValue').textContent=(+$('zoom').value).toFixed(1)+'×';}catch(e){$('camStatus').textContent='Zoom control is not supported by this camera.';}}};$('torch').onclick=async()=>{if(!cameraTrack||!cameraCaps?.torch)return;const on=$('torch').dataset.on!=='true';try{await cameraTrack.applyConstraints({advanced:[{torch:on}]});$('torch').dataset.on=String(on);$('torch').textContent=on?'Turn flashlight off':'Turn flashlight on';}catch(e){$('camStatus').textContent='Flashlight could not be enabled on this device.';}};$('cameraReset').onclick=()=>{if(stream)startCamera();};
 $('stop').onclick=()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cameraTrack=null;cameraCaps=null;lastBoardScan=null;drawDetectedBoard(null);$('zoom').disabled=true;$('torch').disabled=true;$('cameraReset').disabled=true;$('video').srcObject=null;camera(false);$('start').disabled=false;$('stop').disabled=true;$('recognize').disabled=true;};
-$('recognize').onclick=async()=>{if(recognizer){$('autoScan').disabled=false;$('visionStatus').textContent='Recognition model ready. Start live scan.';return;}
+async function loadRecognition(){if(recognizer){$('autoScan').disabled=false;$('visionStatus').textContent='Recognition ready · live scanning can start.';return true;}
  $('visionStatus').textContent='Loading Fenshot 0.1.6 and ONNX runtime…';$('recognize').disabled=true;
  try{const mod=await import('https://esm.sh/@scoriiu/fenshot@0.1.6?bundle');resolveOrientationFn=mod.resolveOrientation;placementToFenFn=mod.placementToFen;
  recognizer=mod.createRecognizer({modelUrl:'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@0.1.6/model/chess-tiles-v2.onnx',wasmPaths:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/'});
  await recognizer.warmUp();$('visionStatus').textContent='Recognition model ready. Start live scan.';$('recognize').textContent='Model ready';$('autoScan').disabled=false;
- }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+(e.message||e);$('recognize').disabled=false;}};
+ }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+(e.message||e);$('recognize').disabled=false;return false;}}$('recognize').onclick=loadRecognition;
 function drawDetectedBoard(result,sourceWidth,sourceHeight){
  const canvas=$('overlay'),video=$('video'),wrap=video.parentElement;
  const rect=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -143,9 +145,9 @@ async function scanFrame(){if(!recognizer||!stream||scanBusy)return;const v=$('v
  try{const bitmap=await makeScanBitmap(v),scanWidth=bitmap.width,scanHeight=bitmap.height;let result;try{result=await recognizer.recognize(bitmap);}finally{bitmap.close();}
  if(!result){lastBoardScan=null;drawDetectedBoard(null);lastDetected='';stableCount=0;$('visionStatus').textContent='No board found yet. Move the camera until the whole board is visible.';return;}lastBoardScan=result;drawDetectedBoard(result,scanWidth,scanHeight);if(!hasBothKings(result.placement)){lastDetected='';stableCount=0;$('visionStatus').textContent='Board located, but the position is incomplete or unclear. Check that both kings are visible.';return;}
  if(!result.reliable){lastDetected='';stableCount=0;$('visionStatus').textContent='Board detected but uncertain. Weakest square '+Math.round(result.minConfidence*100)+'%. Hold steady and reduce glare.';return;}
- const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());if(fen===lastDetected)stableCount++;else{lastDetected=fen;stableCount=1;}
- $('visionStatus').textContent='Live scan '+Math.min(stableCount,2)+'/2 stable frames · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom';
- if(stableCount>=2){setFen(fen);$('visionStatus').textContent='Position synced · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom. Confirm whose turn it is.';}
+ const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());lastDetected=fen;stableCount=1;
+ $('visionStatus').textContent='Live scan · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom';
+ if(fen!==game.fen()){setFen(fen);$('visionStatus').textContent='Position synced automatically · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom. Confirm whose turn it is.';}
  }catch(e){$('visionStatus').textContent='Scan failed: '+(e.message||'unknown error');}finally{scanBusy=false;}}
 function scanLoop(){if(!scanTimer)return;scanFrame().finally(()=>{if(scanTimer)scanTimer=setTimeout(scanLoop,180);});}
 function startAutoScan(){if(!recognizer||!stream){$('visionStatus').textContent='Start the camera and load recognition first.';return;}stopAutoScan();lastDetected='';stableCount=0;scanTimer=true;$('autoScan').textContent='Stop live scan';scanLoop();}
