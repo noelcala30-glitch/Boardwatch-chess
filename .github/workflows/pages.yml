@@ -26,8 +26,19 @@ jobs:
       - name: Download Stockfish 19 browser engine
         run: |
           mkdir -p engine
-          curl -fL https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.js -o engine/stockfish-19-lite-single.js
-          curl -fL https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.wasm -o engine/stockfish-19-lite-single.wasm
+          curl -fL https://registry.npmjs.org/stockfish/-/stockfish-19.0.1.tgz -o /tmp/stockfish.tgz
+          tar -tzf /tmp/stockfish.tgz | grep -E 'package/bin/stockfish-19-lite-single\\.(js|wasm)
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+          tar -xzf /tmp/stockfish.tgz -C /tmp package/bin/stockfish-19-lite-single.js package/bin/stockfish-19-lite-single.wasm
+          cp /tmp/package/bin/stockfish-19-lite-single.js engine/
+          cp /tmp/package/bin/stockfish-19-lite-single.wasm engine/
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
