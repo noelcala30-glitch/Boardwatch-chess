@@ -65,7 +65,7 @@ const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let game=new Chess(),worker=null,stream=null,selected=null,flipped=false,editMode=false;
 let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map();
-let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineBootTimer=null,cameraTrack=null,cameraCaps=null;
+let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null;
 const board=document.getElementById('board'),fenInput=document.getElementById('fen'),$=id=>document.getElementById(id);
 function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');game=next;selected=null;draw();}
 function squareAt(i){const r=Math.floor(i/8),c=i%8;return String.fromCharCode(97+(flipped?7-c:c))+(flipped?r+1:8-r);}
