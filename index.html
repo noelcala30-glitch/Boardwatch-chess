@@ -15,7 +15,7 @@ header,.panel{background:var(--panel);border:1px solid #2b3949;border-radius:16p
 video{width:100%;height:100%;object-fit:contain;display:block;transform:scaleX(1)}
 .camera-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.camera-tools .wide{grid-column:1/-1}.camera-tools input{padding:0;accent-color:var(--accent)}
 .camera-guide{position:absolute;inset:10%;border:1px solid rgba(255,255,255,.55);border-radius:8px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.08)}.camera-guide:before,.camera-guide:after{content:"";position:absolute;background:rgba(255,255,255,.22)}.camera-guide:before{left:33.333%;top:0;width:1px;height:100%;box-shadow:calc(33.333vw - 0px) 0 0 rgba(255,255,255,.22)}.camera-guide:after{top:33.333%;left:0;height:1px;width:100%;box-shadow:0 calc(33.333vw - 0px) 0 rgba(255,255,255,.22)}
-#overlay{position:absolute;inset:0;pointer-events:none}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .status{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:13px}
 .dot{width:9px;height:9px;border-radius:50%;background:#687789}.dot.on{background:var(--accent);box-shadow:0 0 10px var(--accent)}
 button,input,select{font:inherit}button{background:#263548;color:white;border:1px solid #40536a;padding:10px 13px;border-radius:10px;cursor:pointer}
@@ -47,11 +47,11 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <h2 style="margin:0 0 10px;font-size:18px">Live camera</h2>
 <div class="camera-wrap"><video id="video" autoplay muted playsinline></video><div class="camera-guide" aria-hidden="true"></div><canvas id="overlay"></canvas></div>
 <div hidden><canvas id="uploadedImage"></canvas><canvas id="sobelCanvas"></canvas><canvas id="resultCanvas"></canvas></div>
-<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div><div class="controls"><select id="cameraChoice" aria-label="Camera choice"><option value="environment">Rear camera</option><option value="user">Front camera</option></select><select id="resolutionChoice" aria-label="Camera resolution"><option value="1280">HD 720p</option><option value="1920" selected>Full HD 1080p</option><option value="3840">4K if supported</option></select></div><div class="camera-tools"><label class="wide" for="zoom">Camera zoom <span id="zoomValue">Auto</span></label><input class="wide" id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><button id="torch" disabled>Flashlight unavailable</button><button id="cameraReset" disabled>Reset camera</button></div>
+<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div><div class="controls"><select id="cameraChoice" aria-label="Camera choice"><option value="environment">Rear camera</option><option value="user">Front camera</option></select><select id="resolutionChoice" aria-label="Camera resolution"><option value="1280">HD 720p</option><option value="1920" selected>Full HD 1080p</option><option value="3840">4K if supported</option></select></div><div class="camera-tools"><label class="wide" for="zoom">Camera zoom <span id="zoomValue">Auto</span></label><input class="wide" id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><button id="torch" disabled>Flashlight unavailable</button><button id="focus" disabled>Continuous focus</button><button id="cameraReset" disabled>Reset camera</button></div>
 <div class="controls"><button class="primary" id="start">Start camera</button><button id="stop" disabled>Stop camera</button></div>
 <div class="controls"><button id="recognize" disabled>Load recognition</button><button id="autoScan" disabled>Start live scan</button><button id="captureScan" disabled>Capture & scan</button></div>
-<div class="camera-tools"><label for="zoom">Camera zoom</label><input id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><div class="controls"><button id="focus" disabled>Continuous focus</button><button id="torch" disabled>Light: off</button></div></div>
-<div class="small" id="visionStatus">Piece recognition is not loaded.</div>
+
+<div class="small" id="visionStatus">Piece recognition is not loaded. Board location will be outlined automatically when detected.</div>
 <div class="notice">Point the rear camera at a chessboard on another screen. Keep the whole board centered, straight-on and filling most of the camera view. Recognition works best with a clear, standard 2D board and low screen glare.</div>
 </section>
 <section class="panel">
@@ -62,7 +62,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <div class="controls"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="copyFen">Copy FEN</button></div><div class="small" id="manualStatus">Tap a piece, then a highlighted square to move it legally.</div>
 <div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><h3 style="font-size:14px;margin:14px 0 5px">Move list</h3><div id="moveHistory" class="move-list"></div>
 </section></div>
-<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">Arrows show the first move of each engine line: green is best, blue is second, amber is third.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
+<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">The green arrow marks Stockfish 19’s single best move.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -70,7 +70,7 @@ const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let game=new Chess(),worker=null,stream=null,selected=null,flipped=false,editMode=false;
 let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map(),autoAnalysisTimer=null;
-let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null;
+let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null,lastBoardScan=null;
 const board=document.getElementById('board'),fenInput=document.getElementById('fen'),$=id=>document.getElementById(id);
 function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');if(next.fen()===game.fen())return;game=next;selected=null;draw();queueAutoAnalysis();}
 function queueAutoAnalysis(){clearTimeout(autoAnalysisTimer);$('engineStatus').textContent='Position changed · auto analysis queued';$('best').textContent='Waiting for Stockfish 19…';autoAnalysisTimer=setTimeout(()=>runAnalysis(game.fen()),350);}
@@ -115,37 +115,52 @@ async function startCamera(){try{
  if(cameraTrack){const s=cameraTrack.getSettings();$('camStatus').textContent='Camera live · '+(s.width||v.videoWidth)+'×'+(s.height||v.videoHeight);try{await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'},{exposureMode:'continuous'},{whiteBalanceMode:'continuous'}]});}catch(e){}await refreshCameraControls();}
  }catch(e){let msg=e.name==='NotAllowedError'?'Camera permission denied. Allow camera access for Safari in iPhone Settings.':e.name==='NotReadableError'?'Camera is busy in another app. Close other camera apps and retry.':e.name==='NotFoundError'?'No camera found.':(e.message||'Camera failed.');$('camStatus').textContent=msg;$('visionStatus').textContent=msg;}}
 $('start').onclick=startCamera;$('cameraChoice').onchange=()=>{if(stream)startCamera();};$('resolutionChoice').onchange=()=>{if(stream)applyCameraSettings();};$('zoom').oninput=async()=>{if(cameraTrack){try{await cameraTrack.applyConstraints({advanced:[{zoom:+$('zoom').value}]});$('zoomValue').textContent=(+$('zoom').value).toFixed(1)+'×';}catch(e){$('camStatus').textContent='Zoom control is not supported by this camera.';}}};$('torch').onclick=async()=>{if(!cameraTrack||!cameraCaps?.torch)return;const on=$('torch').dataset.on!=='true';try{await cameraTrack.applyConstraints({advanced:[{torch:on}]});$('torch').dataset.on=String(on);$('torch').textContent=on?'Turn flashlight off':'Turn flashlight on';}catch(e){$('camStatus').textContent='Flashlight could not be enabled on this device.';}};$('cameraReset').onclick=()=>{if(stream)startCamera();};
-$('stop').onclick=()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cameraTrack=null;cameraCaps=null;$('zoom').disabled=true;$('torch').disabled=true;$('cameraReset').disabled=true;$('video').srcObject=null;camera(false);$('start').disabled=false;$('stop').disabled=true;$('recognize').disabled=true;};
+$('stop').onclick=()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cameraTrack=null;cameraCaps=null;lastBoardScan=null;drawDetectedBoard(null);$('zoom').disabled=true;$('torch').disabled=true;$('cameraReset').disabled=true;$('video').srcObject=null;camera(false);$('start').disabled=false;$('stop').disabled=true;$('recognize').disabled=true;};
 $('recognize').onclick=async()=>{if(recognizer){$('autoScan').disabled=false;$('visionStatus').textContent='Recognition model ready. Start live scan.';return;}
  $('visionStatus').textContent='Loading Fenshot 0.1.6 and ONNX runtime…';$('recognize').disabled=true;
  try{const mod=await import('https://esm.sh/@scoriiu/fenshot@0.1.6?bundle');resolveOrientationFn=mod.resolveOrientation;placementToFenFn=mod.placementToFen;
  recognizer=mod.createRecognizer({modelUrl:'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@0.1.6/model/chess-tiles-v2.onnx',wasmPaths:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/'});
  await recognizer.warmUp();$('visionStatus').textContent='Recognition model ready. Start live scan.';$('recognize').textContent='Model ready';$('autoScan').disabled=false;
  }catch(e){recognizer=null;$('visionStatus').textContent='Model load failed: '+(e.message||e);$('recognize').disabled=false;}};
+function drawDetectedBoard(result){
+ const canvas=$('overlay'),video=$('video'),wrap=video.parentElement;
+ const rect=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+ if(!result||!result.corners||!result.frame||!video.videoWidth||!video.videoHeight)return;
+ const scale=Math.min(rect.width/video.videoWidth,rect.height/video.videoHeight);
+ const drawnW=video.videoWidth*scale,drawnH=video.videoHeight*scale,offX=(rect.width-drawnW)/2,offY=(rect.height-drawnH)/2;
+ const sx=video.videoWidth/result.frame.width,sy=video.videoHeight/result.frame.height,c=result.corners;
+ const x=offX+c.x0*sx*scale,y=offY+c.y0*sy*scale,w=(c.x1-c.x0)*sx*scale,h=(c.y1-c.y0)*sy*scale;
+ ctx.save();ctx.strokeStyle='#35f2a0';ctx.lineWidth=3;ctx.shadowColor='#001b10';ctx.shadowBlur=8;ctx.strokeRect(x,y,w,h);
+ ctx.shadowBlur=0;ctx.strokeStyle='rgba(53,242,160,.72)';ctx.lineWidth=1;
+ for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(x+w*i/8,y);ctx.lineTo(x+w*i/8,y+h);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y+h*i/8);ctx.lineTo(x+w,y+h*i/8);ctx.stroke();}
+ ctx.fillStyle='#35f2a0';ctx.font='bold 12px system-ui';ctx.fillText('BOARD FOUND',Math.max(4,x+4),Math.max(14,y-7));ctx.restore();
+}
 async function scanFrame(){if(!recognizer||!stream||scanBusy)return;const v=$('video');if(v.readyState<2||!v.videoWidth)return;scanBusy=true;
  try{const bitmap=await createImageBitmap(v);let result;try{result=await recognizer.recognize(bitmap);}finally{bitmap.close();}
- if(!result){lastDetected='';stableCount=0;$('visionStatus').textContent='No board detected. Fill the frame with the whole flat 2D board.';return;}
+ if(!result){lastBoardScan=null;drawDetectedBoard(null);lastDetected='';stableCount=0;$('visionStatus').textContent='No board found yet. Move the camera until the whole board is visible.';return;}lastBoardScan=result;drawDetectedBoard(result);if(!result.plausible){lastDetected='';stableCount=0;$('visionStatus').textContent='Board located, but the position is incomplete or unclear. Check that both kings are visible.';return;}
  if(!result.reliable){lastDetected='';stableCount=0;$('visionStatus').textContent='Board detected but uncertain. Weakest square '+Math.round(result.minConfidence*100)+'%. Hold steady and reduce glare.';return;}
  const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());if(fen===lastDetected)stableCount++;else{lastDetected=fen;stableCount=1;}
- $('visionStatus').textContent='Live scan '+Math.min(stableCount,2)+'/2 · '+Math.round(result.meanConfidence*100)+'% average confidence';
- if(stableCount>=2){setFen(fen);$('visionStatus').textContent='Position synced · '+Math.round(result.meanConfidence*100)+'% confidence. Confirm whose turn it is.';}
+ $('visionStatus').textContent='Live scan '+Math.min(stableCount,3)+'/3 stable frames · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom';
+ if(stableCount>=3){setFen(fen);$('visionStatus').textContent='Position synced · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom. Confirm whose turn it is.';}
  }catch(e){$('visionStatus').textContent='Scan failed: '+(e.message||'unknown error');}finally{scanBusy=false;}}
 function scanLoop(){if(!scanTimer)return;scanFrame().finally(()=>{if(scanTimer)scanTimer=setTimeout(scanLoop,700);});}
 function startAutoScan(){if(!recognizer||!stream){$('visionStatus').textContent='Start the camera and load recognition first.';return;}stopAutoScan();lastDetected='';stableCount=0;scanTimer=true;$('autoScan').textContent='Stop live scan';scanLoop();}
 function stopAutoScan(){if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}$('autoScan').textContent='Start live scan';}
 $('autoScan').onclick=()=>scanTimer?stopAutoScan():startAutoScan();
-$('captureScan').onclick=async()=>{if(!recognizer){$('visionStatus').textContent='Load recognition first.';return;}if(!stream){$('visionStatus').textContent='Start the camera first.';return;}if(scanBusy)return;scanBusy=true;$('visionStatus').textContent='Capturing a still frame…';try{const bitmap=await createImageBitmap($('video'));let result;try{result=await recognizer.recognize(bitmap);}finally{bitmap.close();}if(!result||!result.reliable){$('visionStatus').textContent='Could not read the full board clearly. Center it inside the guide and try again.';return;}const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());setFen(fen);$('visionStatus').textContent='Captured position · '+Math.round(result.meanConfidence*100)+'% confidence. Confirm whose turn it is.';}catch(e){$('visionStatus').textContent='Capture scan failed: '+(e.message||e);}finally{scanBusy=false;}};
+$('captureScan').onclick=async()=>{if(!recognizer){$('visionStatus').textContent='Load recognition first.';return;}if(!stream){$('visionStatus').textContent='Start the camera first.';return;}if(scanBusy)return;scanBusy=true;$('visionStatus').textContent='Capturing a still frame…';try{const bitmap=await createImageBitmap($('video'));let result;try{result=await recognizer.recognize(bitmap);}finally{bitmap.close();}if(!result||!result.reliable){$('visionStatus').textContent='Could not read the full board clearly. Center it inside the guide and try again.';return;}if(!result.plausible){drawDetectedBoard(result);$('visionStatus').textContent='Board found, but both kings could not be identified. Check the image and try again.';return;}const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());drawDetectedBoard(result);setFen(fen);$('visionStatus').textContent='Captured position · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom. Confirm whose turn it is.';}catch(e){$('visionStatus').textContent='Capture scan failed: '+(e.message||e);}finally{scanBusy=false;}};
 function uciPvToSan(fen,pv){try{const g=new Chess(fen);return pv.trim().split(/\s+/).slice(0,12).map(m=>{if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))return m;const move=g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]||'q'});return move?move.san:m;}).join(' ');}catch(e){return pv;}}
 function renderEngineArrows(){
  const old=board.querySelector('.engine-arrows');if(old)old.remove();
- const rows=[...engineLines.entries()].sort((a,b)=>a[0]-b[0]).filter(([n,v])=>v.fen===game.fen()).slice(0,3);if(!rows.length)return;
+ const rows=[...engineLines.entries()].sort((a,b)=>a[0]-b[0]).filter(([n,v])=>v.fen===game.fen()).slice(0,1);if(!rows.length)return;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','engine-arrows');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('preserveAspectRatio','none');
- const colors=['#22c55e','#38bdf8','#f59e0b'];
+ const colors=['#22c55e'];
  rows.forEach(([n,v],idx)=>{const first=v.pv.trim().split(/\s+/)[0];if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(first))return;
  const coord=s=>{const file=s.charCodeAt(0)-97,rank=Number(s[1]);const col=flipped?7-file:file,row=flipped?rank-1:8-rank;return {x:(col+.5)*100,y:(row+.5)*100};};
  const from=coord(first.slice(0,2)),to=coord(first.slice(2,4)),line=document.createElementNS(ns,'line');
  line.setAttribute('x1',from.x);line.setAttribute('y1',from.y);line.setAttribute('x2',from.x+(to.x-from.x)*.78);line.setAttribute('y2',from.y+(to.y-from.y)*.78);
- line.setAttribute('stroke',colors[idx]);line.setAttribute('stroke-width',idx===0?'13':'9');line.setAttribute('opacity',idx===0?'.96':'.72');line.setAttribute('marker-end','url(#arrowHead'+idx+')');svg.appendChild(line);
+ line.setAttribute('stroke',colors[idx]);line.setAttribute('stroke-width','15');line.setAttribute('opacity','.98');line.setAttribute('marker-end','url(#arrowHead'+idx+')');svg.appendChild(line);
  });
  const defs=document.createElementNS(ns,'defs');colors.forEach((color,idx)=>{const marker=document.createElementNS(ns,'marker');marker.setAttribute('id','arrowHead'+idx);marker.setAttribute('markerWidth','6');marker.setAttribute('markerHeight','6');marker.setAttribute('refX','5');marker.setAttribute('refY','3');marker.setAttribute('orient','auto');marker.setAttribute('markerUnits','userSpaceOnUse');const path=document.createElementNS(ns,'path');path.setAttribute('d','M0,0 L6,3 L0,6 Z');path.setAttribute('fill',color);marker.appendChild(path);defs.appendChild(marker);});svg.insertBefore(defs,svg.firstChild);board.appendChild(svg);
 }
@@ -162,8 +177,8 @@ async function startEngine(){if(worker||engineLoading)return;engineLoading=true;
   engineHandshakeTimer=setTimeout(()=>{if(!engineReady){$('engineStatus').textContent='Stockfish did not finish starting. Tap Analyze to retry.';engineLoading=false;if(worker){worker.terminate();worker=null;}}},30000);
   worker.onmessage=e=>{const s=String(e.data??'').trim();
    if(s.startsWith('id name'))$('engineStatus').textContent=s.replace(/^id name /,'')+' · initializing';
-   if(s==='uciok'&&!gotUci){gotUci=true;worker.postMessage('setoption name MultiPV value 3');worker.postMessage('isready');return;}
-   if(s==='readyok'){clearTimeout(engineHandshakeTimer);engineReady=true;engineLoading=false;$('engineStatus').textContent='Stockfish 19 ready · 3 best lines';if(pendingAnalysisFen){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}return;}
+   if(s==='uciok'&&!gotUci){gotUci=true;worker.postMessage('setoption name MultiPV value 1');worker.postMessage('isready');return;}
+   if(s==='readyok'){clearTimeout(engineHandshakeTimer);engineReady=true;engineLoading=false;$('engineStatus').textContent='Stockfish 19 ready · best line only';if(pendingAnalysisFen){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}return;}
    if(s.startsWith('info ')){const depth=+(s.match(/\bdepth (\d+)/)||[])[1]||0,idx=+(s.match(/\bmultipv (\d+)/)||[])[1]||1,cpMatch=s.match(/\bscore cp (-?\d+)/),mateMatch=s.match(/\bscore mate (-?\d+)/),pv=(s.match(/\bpv (.+)$/)||[])[1];if(pv&&(cpMatch||mateMatch)){engineLines.set(idx,{depth,cp:cpMatch?+cpMatch[1]:0,mate:mateMatch?+mateMatch[1]:null,pv,fen:window.analysisFen||game.fen()});renderEngineLines();const top=engineLines.get(1);if(top)$('eval').textContent=top.mate!==null?'Mate in '+top.mate:(top.cp/100).toFixed(2);}}
    if(s.startsWith('bestmove')){$('engineStatus').textContent='Analysis complete · Stockfish 19';const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+uciPvToSan(window.analysisFen||game.fen(),m):'No legal move found';}
   };
@@ -172,7 +187,7 @@ async function startEngine(){if(worker||engineLoading)return;engineLoading=true;
   worker.postMessage('uci');
  }catch(e){clearTimeout(engineHandshakeTimer);engineLoading=false;if(worker){worker.terminate();worker=null;}$('engineStatus').textContent='Stockfish 19 load failed: '+(e.message||e);$('eval').textContent='Engine unavailable';}
 }
-function runAnalysis(fen){if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best moves…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 analyzing · depth 18';$('lines').textContent='Searching 3 best lines…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go depth 18');}
+function runAnalysis(fen){if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best moves…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 analyzing · depth 20 · single best line';$('lines').textContent='Searching 3 best lines…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go depth 20');}
 $('analyze').onclick=()=>{pendingAnalysisFen=game.fen();if(engineReady){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}else{startEngine();$('engineStatus').textContent='Starting Stockfish 19…';$('best').textContent='Waiting for engine…';}};
 setFen(START);window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());if(worker)worker.terminate();});
 </script>
