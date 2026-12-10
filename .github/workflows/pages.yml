@@ -25,7 +25,7 @@ jobs:
           enablement: true
       - name: Download Stockfish 19 browser engine
         run: |
-          mkdir -p engine
+          mkdir -p engine/stockfish-19.0.1
           curl -fL https://registry.npmjs.org/stockfish/-/stockfish-19.0.1.tgz -o /tmp/stockfish.tgz
           tar -xzf /tmp/stockfish.tgz -C /tmp package/bin/stockfish-19-lite-single.js package/bin/stockfish-19-lite-single.wasm
           cp /tmp/package/bin/stockfish-19-lite-single.js engine/
