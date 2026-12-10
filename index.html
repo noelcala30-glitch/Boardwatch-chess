@@ -62,7 +62,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <div class="controls"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="copyFen">Copy FEN</button></div><div class="small" id="manualStatus">Tap a piece, then a highlighted square to move it legally.</div>
 <div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><h3 style="font-size:14px;margin:14px 0 5px">Move list</h3><div id="moveHistory" class="move-list"></div>
 </section></div>
-<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
+<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">Arrows show the first move of each engine line: green is best, blue is second, amber is third.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -137,7 +137,7 @@ $('captureScan').onclick=async()=>{if(!recognizer){$('visionStatus').textContent
 function uciPvToSan(fen,pv){try{const g=new Chess(fen);return pv.trim().split(/\s+/).slice(0,12).map(m=>{if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))return m;const move=g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]||'q'});return move?move.san:m;}).join(' ');}catch(e){return pv;}}
 function renderEngineArrows(){
  const old=board.querySelector('.engine-arrows');if(old)old.remove();
- const rows=[...engineLines.entries()].sort((a,b)=>a[0]-b[0]).slice(0,3);if(!rows.length)return;
+ const rows=[...engineLines.entries()].sort((a,b)=>a[0]-b[0]).filter(([n,v])=>v.fen===game.fen()).slice(0,3);if(!rows.length)return;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','engine-arrows');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('preserveAspectRatio','none');
  const colors=['#22c55e','#38bdf8','#f59e0b'];
  rows.forEach(([n,v],idx)=>{const first=v.pv.trim().split(/\s+/)[0];if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(first))return;
