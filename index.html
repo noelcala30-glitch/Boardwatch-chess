@@ -45,11 +45,63 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 .review-row{display:grid;grid-template-columns:38px 1fr 90px;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #2b3949;font-size:13px}
 .grade{font-weight:700;text-align:right}.grade.good{color:#78d6a5}.grade.bad{color:#ff9b83}.grade.neutral{color:#d8c58a}
 @media(max-width:720px){.review-grid{grid-template-columns:1fr}.review-row{grid-template-columns:28px 1fr 74px;font-size:11px}}
+
+:root{color-scheme:dark;--bg:#111116;--panel:#1c1c22;--muted:#c5c3cc;--accent:#b8c2ff}
+body{background:#111116;color:#e8e6ed;font-size:16px}
+main{max-width:820px;padding:24px 20px 48px;gap:22px}
+header.app-header{background:transparent;border:0;border-radius:0;padding:24px 0 0;text-align:center;position:relative}
+.app-header h1{font-size:27px;font-weight:500;letter-spacing:-.4px}
+.app-header p{display:none}
+.settings-mark{position:absolute;right:4px;top:24px;background:transparent;border:0;font-size:26px;padding:4px;color:#c9c7d0}
+.home-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #44434b;margin:0 -20px 2px}
+.home-tab{border:0;border-radius:0;background:transparent;color:#c7c5ce;padding:22px 10px 18px;font-size:18px;position:relative}
+.home-tab.active{color:#b8c2ff}
+.home-tab.active:after{content:"";position:absolute;bottom:-1px;left:25%;width:50%;height:4px;border-radius:5px 5px 0 0;background:#b8c2ff}
+.home-screen{display:grid;gap:18px}
+.home-card{display:grid;grid-template-columns:92px 1fr 22px;gap:18px;align-items:center;text-align:left;width:100%;min-height:128px;padding:22px 24px;border:0;border-radius:22px;background:#1c1c22;color:#e8e6ed;box-shadow:0 3px 8px #0002}
+.home-card .home-icon{font-size:43px;line-height:1;text-align:center;color:#f0eff4}
+.home-card .home-title{font-size:21px;font-weight:500;line-height:1.35}
+.home-card .home-sub{font-size:15px;color:#d0ced6;line-height:1.45;margin-top:6px}
+.home-card .chevron{font-size:31px;font-weight:300}
+.home-card:active{background:#27272f}
+.books-screen{display:none;gap:18px}
+.books-screen .home-card{min-height:110px}
+.layout{scroll-margin-top:16px}
+.panel{background:#1c1c22;border:1px solid #303038;border-radius:18px}
+#cameraPanel,#positionPanel,#outputPanel,#reviewPanel{scroll-margin-top:16px}
+@media(max-width:720px){
+ main{padding:18px 18px 38px;gap:18px}
+ .app-header{padding-top:18px!important}
+ .app-header h1{font-size:24px}
+ .settings-mark{top:16px}
+ .home-tabs{margin-left:-18px;margin-right:-18px}
+ .home-tab{font-size:17px;padding:18px 8px 16px}
+ .home-screen,.books-screen{gap:16px}
+ .home-card{grid-template-columns:68px 1fr 18px;gap:14px;min-height:112px;padding:18px 16px;border-radius:20px}
+ .home-card .home-icon{font-size:37px}
+ .home-card .home-title{font-size:18px}
+ .home-card .home-sub{font-size:13px}
+ .home-card .chevron{font-size:28px}
+}
 </style>
 </head>
 <body>
 <main>
-<header><h1>BoardWatch Chess</h1><p>Live camera view with a chess position editor and engine analysis.</p></header>
+<header class="app-header"><h1>BoardWatch Chess</h1><button class="settings-mark" id="settingsJump" aria-label="Settings">⚙</button></header>
+<nav class="home-tabs" aria-label="Main navigation"><button class="home-tab active" id="gamesTab">♞ &nbsp; Games</button><button class="home-tab" id="booksTab">▤ &nbsp; Books</button></nav>
+<section class="home-screen" id="gamesHome">
+<button class="home-card" data-jump="positionPanel"><span class="home-icon">♟</span><span><span class="home-title">Set up a position</span><span class="home-sub">Custom board or a known opening</span></span><span class="chevron">›</span></button>
+<button class="home-card" id="galleryCard"><span class="home-icon">▣</span><span><span class="home-title">Load from gallery</span><span class="home-sub">Pick a screenshot of a chess board</span></span><span class="chevron">›</span></button>
+<button class="home-card" data-jump="cameraPanel"><span class="home-icon">◎</span><span><span class="home-title">Camera or Live feed</span><span class="home-sub">Scan a board, or watch one move by move</span></span><span class="chevron">›</span></button>
+<button class="home-card" data-jump="reviewPanel"><span class="home-icon">☁</span><span><span class="home-title">Import Chess.com / Lichess</span><span class="home-sub">Load a game with PGN and review the moves</span></span><span class="chevron">›</span></button>
+<button class="home-card" data-jump="positionPanel" data-focus="fen"><span class="home-icon">▤</span><span><span class="home-title">Paste position</span><span class="home-sub">FEN, PGN, SAN moves...</span></span><span class="chevron">›</span></button>
+<button class="home-card" data-jump="reviewPanel"><span class="home-icon">▱</span><span><span class="home-title">Browser game review</span><span class="home-sub">Analyze games and inspect engine evaluations</span></span><span class="chevron">›</span></button>
+</section>
+<section class="books-screen" id="booksHome">
+<button class="home-card" data-jump="positionPanel"><span class="home-icon">♙</span><span><span class="home-title">Opening practice</span><span class="home-sub">Set up a position and explore opening moves</span></span><span class="chevron">›</span></button>
+<button class="home-card" data-jump="reviewPanel"><span class="home-icon">▤</span><span><span class="home-title">Study your games</span><span class="home-sub">Import a PGN and review every move</span></span><span class="chevron">›</span></button>
+</section>
+<input id="galleryFile" type="file" accept="image/*" hidden>
 <div class="layout">
 <section class="panel">
 <h2 style="margin:0 0 10px;font-size:18px">Live camera</h2>
@@ -72,7 +124,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <div class="small" id="manualStatus">Tap a piece, then a highlighted square to move it legally.</div>
 <div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><h3 style="font-size:14px;margin:14px 0 5px">Move list</h3><div id="moveHistory" class="move-list"></div>
 </section></div>
-<section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">The green arrow marks Stockfish 19’s single best move. Longer searches give Stockfish more time to find tactical replies. Very long searches use more battery and may heat the phone.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
+<section class="panel" id="outputPanel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">The green arrow marks Stockfish 19’s single best move. Longer searches give Stockfish more time to find tactical replies. Very long searches use more battery and may heat the phone.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
 
 <section class="panel" id="reviewPanel">
 <h2 style="margin:0 0 8px;font-size:18px">Game review &amp; imports</h2>
@@ -350,6 +402,31 @@ $('engineDepth').onchange=()=>{analysisDepth=+$('engineDepth').value;if(autoAnal
 $('autoAnalyze').onclick=()=>{autoAnalysisEnabled=!autoAnalysisEnabled;$('autoAnalyze').textContent='Auto analysis: '+(autoAnalysisEnabled?'On':'Off');$('autoAnalyze').setAttribute('aria-pressed',String(autoAnalysisEnabled));if(autoAnalysisEnabled)queueAutoAnalysis();else{clearTimeout(autoAnalysisTimer);if(worker&&engineReady)worker.postMessage('stop');$('engineStatus').textContent='Automatic analysis paused · use Analyze position for a manual search.';}};
 $('stopAnalysis').onclick=()=>{clearTimeout(autoAnalysisTimer);pendingAnalysisFen=null;if(worker&&engineReady)worker.postMessage('stop');$('engineStatus').textContent='Analysis stopped';$('best').textContent='Search stopped by user';};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanTimer){stopAutoScan();$('visionStatus').textContent='Live scan paused while Safari is in the background.';}});
+
+
+document.querySelectorAll('[data-jump]').forEach(card=>card.addEventListener('click',()=>{
+ const target=$(card.dataset.jump);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+ if(card.dataset.focus)setTimeout(()=>$(card.dataset.focus).focus(),350);
+}));
+$('settingsJump').onclick=()=> $('positionPanel').scrollIntoView({behavior:'smooth',block:'start'});
+$('gamesTab').onclick=()=>{ $('gamesTab').classList.add('active');$('booksTab').classList.remove('active');$('gamesHome').style.display='grid';$('booksHome').style.display='none';};
+$('booksTab').onclick=()=>{ $('booksTab').classList.add('active');$('gamesTab').classList.remove('active');$('gamesHome').style.display='none';$('booksHome').style.display='grid';};
+$('galleryCard').onclick=()=>{$('galleryFile').click();};
+$('galleryFile').onchange=async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ $('cameraPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ if(!recognizer){$('visionStatus').textContent='Load recognition first, then choose the board image again.';return;}
+ $('visionStatus').textContent='Reading chessboard image…';
+ try{
+  const bitmap=await createImageBitmap(file);let result;
+  try{result=await recognizeFocused(bitmap);}finally{bitmap.close();}
+  if(!result||!result.reliable||!hasBothKings(result.placement)){ $('visionStatus').textContent='Could not read that board clearly. Try a straight, full-board screenshot.';return;}
+  const oriented=resolveOrientationFn(result.placement);
+  setFen(placementToFenFn(oriented.placement,game.turn()));
+  $('visionStatus').textContent='Gallery position loaded · '+Math.round(result.meanConfidence*100)+'% confidence. Confirm whose turn it is.';
+ }catch(err){$('visionStatus').textContent='Image scan failed: '+(err.message||err);}
+ e.target.value='';
+};
 
 draw();queueAutoAnalysis();window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());if(worker)worker.terminate();});
 </script>
