@@ -164,10 +164,10 @@ async function recognizeFocused(bitmap){
  const W=bitmap.width,H=bitmap.height,detectMax=960,scale=Math.min(1,detectMax/Math.max(W,H));
  let detect=bitmap,ownsDetect=false;
  if(scale<1){try{detect=await createImageBitmap(bitmap,{resizeWidth:Math.max(1,Math.round(W*scale)),resizeHeight:Math.max(1,Math.round(H*scale)),resizeQuality:'low'});ownsDetect=true;}catch(e){}}
- let first;
+ const detectW=detect.width,detectH=detect.height;let first;
  try{first=await recognizer.recognize(detect);}finally{if(ownsDetect)detect.close();}
  if(!first||!first.corners)return first;
- const dc=first.corners,kx=W/(detect.width||W),ky=H/(detect.height||H);
+ const dc=first.corners,kx=W/detectW,ky=H/detectH;
  const c={x0:dc.x0*kx,x1:dc.x1*kx,y0:dc.y0*ky,y1:dc.y1*ky},pad=.06;
  const side=Math.min(Math.min(W,H),Math.max(c.x1-c.x0,c.y1-c.y0)*(1+pad*2));
  const cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2,left=Math.max(0,Math.min(W-side,cx-side/2)),top=Math.max(0,Math.min(H-side,cy-side/2));
