@@ -59,6 +59,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <h2 style="margin:0;font-size:18px">Position &amp; engine</h2><div class="engine-settings"><label for="engineDepth">Engine strength</label><select id="engineDepth"><option value="3000">Quick · 3 seconds</option><option value="6000">Strong · 6 seconds</option><option value="10000" selected>Very strong · 10 seconds</option><option value="15000">Maximum · 15 seconds</option><option value="25000">Long think · 25 seconds</option></select><button id="autoAnalyze" class="primary" aria-pressed="true">Auto analysis: On</button><button id="stopAnalysis">Stop analysis</button></div><label>Live position board</label><div class="board" id="board"></div>
 <div class="controls"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="boardView">3D board view: Off</button><button id="copyFen">Copy FEN</button></div>
 <div class="metric" id="eval">Engine idle</div><div class="small" id="engineStatus">Load the engine to analyze a position.</div><div class="best" id="best">Best move will appear here.</div>
+<div class="best" id="coach"><strong>Human-style coach</strong><br>Analyze a position to get a plain-language explanation of the engine’s move.</div>
 <label for="fen">FEN position</label><input id="fen" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
 <div class="controls"><button id="load">Load FEN</button><button id="reset">Starting position</button><button class="primary" id="analyze">Analyze position</button></div>
 <div class="small" id="manualStatus">Tap a piece, then a highlighted square to move it legally.</div>
@@ -243,14 +244,32 @@ async function startEngine(){if(worker||engineLoading)return;engineLoading=true;
    if(s==='uciok'&&!gotUci){gotUci=true;worker.postMessage('setoption name Threads value 1');worker.postMessage('setoption name Hash value 128');worker.postMessage('setoption name MultiPV value 1');worker.postMessage('setoption name Skill Level value 20');worker.postMessage('isready');return;}
    if(s==='readyok'){clearTimeout(engineHandshakeTimer);engineReady=true;engineLoading=false;$('engineStatus').textContent='Stockfish 19 ready · maximum skill · 128 MB hash';if(pendingAnalysisFen){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}return;}
    if(s.startsWith('info ')){const depth=+(s.match(/\bdepth (\d+)/)||[])[1]||0,idx=+(s.match(/\bmultipv (\d+)/)||[])[1]||1,cpMatch=s.match(/\bscore cp (-?\d+)/),mateMatch=s.match(/\bscore mate (-?\d+)/),pv=(s.match(/\bpv (.+)$/)||[])[1];if(pv&&(cpMatch||mateMatch)){engineLines.set(idx,{depth,cp:cpMatch?+cpMatch[1]:0,mate:mateMatch?+mateMatch[1]:null,pv,fen:window.analysisFen||game.fen()});renderEngineLines();const top=engineLines.get(1);if(top)$('eval').textContent=top.mate!==null?'Mate in '+top.mate:(top.cp/100).toFixed(2);}}
-   if(s.startsWith('bestmove')){$('engineStatus').textContent='Analysis complete · Stockfish 19';const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+uciPvToSan(window.analysisFen||game.fen(),m):'No legal move found';}
+   if(s.startsWith('bestmove')){$('engineStatus').textContent='Analysis complete · Stockfish 19';const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+uciPvToSan(window.analysisFen||game.fen(),m):'No legal move found';$('coach').innerHTML='<strong>Human-style coach</strong><br>'+(m&&m!=='(none)'?explainBestMove(window.analysisFen||game.fen(),m):'No legal move available in this position.')+'<div class="small">Engine-based explanation, not a separate human or AI opponent.</div>';}
   };
   worker.onerror=e=>{clearTimeout(engineHandshakeTimer);engineLoading=false;engineReady=false;if(worker){worker.terminate();worker=null;}$('engineStatus').textContent='Stockfish worker error. Check connection, then tap Analyze again.';$('eval').textContent='Engine unavailable';};
   worker.onmessageerror=()=>{$('engineStatus').textContent='Could not read Stockfish response.';};
   worker.postMessage('uci');
  }catch(e){clearTimeout(engineHandshakeTimer);engineLoading=false;if(worker){worker.terminate();worker=null;}$('engineStatus').textContent='Stockfish 19 load failed: '+(e.message||e);$('eval').textContent='Engine unavailable';}
 }
-function runAnalysis(fen){if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best move…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 thinking for '+(analysisDepth/1000)+' seconds · maximum skill';$('lines').textContent='Searching for tactical replies and hanging pieces…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go movetime '+analysisDepth);}
+function explainBestMove(fen,uci){
+ try{
+  const g=new Chess(fen),turn=g.turn()==='w'?'White':'Black';
+  const move=g.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
+  if(!move)return 'No clear legal best move was returned.';
+  const reasons=[];
+  if(move.flags.includes('k')||move.flags.includes('q'))reasons.push('gets the king to safety by castling');
+  if(move.captured)reasons.push('wins a '+({p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen'}[move.captured]||'piece'));
+  if(move.promotion)reasons.push('promotes the pawn to a '+({q:'queen',r:'rook',b:'bishop',n:'knight'}[move.promotion]||'piece'));
+  if(move.san.includes('#'))reasons.push('delivers checkmate');
+  else if(move.san.includes('+'))reasons.push('forces the opposing king to respond to check');
+  if(!reasons.length)reasons.push('improves piece activity and keeps the position coordinated');
+  const score=engineLines.get(1);
+  let evalText='';
+  if(score){const cp=(g.turn()==='w'?score.cp:-score.cp)/100;evalText=' The evaluation is about '+(cp>0?'+':'')+cp.toFixed(2)+' for White.';}
+  return '<strong>'+turn+' should play '+move.san+'.</strong> This move '+reasons.join(' and ')+'.'+evalText;
+ }catch(e){return 'The engine found a move, but its explanation could not be generated.';}
+}
+function runAnalysis(fen){if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best move…';$('coach').innerHTML='<strong>Human-style coach</strong><br>Reviewing the position and candidate move…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 thinking for '+(analysisDepth/1000)+' seconds · maximum skill';$('lines').textContent='Searching for tactical replies and hanging pieces…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go movetime '+analysisDepth);}
 $('analyze').onclick=()=>{pendingAnalysisFen=game.fen();if(engineReady){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}else{startEngine();$('engineStatus').textContent='Starting Stockfish 19…';$('best').textContent='Waiting for engine…';}};
 
 $('engineDepth').onchange=()=>{analysisDepth=+$('engineDepth').value;if(autoAnalysisEnabled)queueAutoAnalysis();};
