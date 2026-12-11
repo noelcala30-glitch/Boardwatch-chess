@@ -72,7 +72,8 @@ const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let game=new Chess(),worker=null,stream=null,selected=null,flipped=false,editMode=false;
 let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map(),autoAnalysisTimer=null;
-let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null,lastBoardScan=null;\nlet autoAnalysisEnabled=true,analysisDepth=20;
+let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null,lastBoardScan=null;
+let autoAnalysisEnabled=true,analysisDepth=20;
 const board=document.getElementById('board'),fenInput=document.getElementById('fen'),$=id=>document.getElementById(id);
 function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');if(next.fen()===game.fen())return;game=next;selected=null;draw();queueAutoAnalysis();}
 function queueAutoAnalysis(){clearTimeout(autoAnalysisTimer);if(!autoAnalysisEnabled){$('engineStatus').textContent='Position changed · automatic analysis is paused';return;}$('engineStatus').textContent='Position changed · auto analysis queued';$('best').textContent='Waiting for Stockfish 19…';autoAnalysisTimer=setTimeout(()=>runAnalysis(game.fen()),350);}
@@ -214,6 +215,7 @@ $('engineDepth').onchange=()=>{analysisDepth=+$('engineDepth').value;if(autoAnal
 $('autoAnalyze').onclick=()=>{autoAnalysisEnabled=!autoAnalysisEnabled;$('autoAnalyze').textContent='Auto analysis: '+(autoAnalysisEnabled?'On':'Off');$('autoAnalyze').setAttribute('aria-pressed',String(autoAnalysisEnabled));if(autoAnalysisEnabled)queueAutoAnalysis();else{clearTimeout(autoAnalysisTimer);if(worker&&engineReady)worker.postMessage('stop');$('engineStatus').textContent='Automatic analysis paused · use Analyze position for a manual search.';}};
 $('stopAnalysis').onclick=()=>{clearTimeout(autoAnalysisTimer);pendingAnalysisFen=null;if(worker&&engineReady)worker.postMessage('stop');$('engineStatus').textContent='Analysis stopped';$('best').textContent='Search stopped by user';};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanTimer){stopAutoScan();$('visionStatus').textContent='Live scan paused while Safari is in the background.';}});
-\ndraw();queueAutoAnalysis();window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());if(worker)worker.terminate();});
+
+draw();queueAutoAnalysis();window.addEventListener('pagehide',()=>{stopAutoScan();if(stream)stream.getTracks().forEach(t=>t.stop());if(worker)worker.terminate();});
 </script>
 </body></html>
