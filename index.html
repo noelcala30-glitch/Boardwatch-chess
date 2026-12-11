@@ -83,6 +83,48 @@ header.app-header{background:transparent;border:0;border-radius:0;padding:24px 0
  .home-card .home-sub{font-size:13px}
  .home-card .chevron{font-size:28px}
 }
+
+/* Analysis board layout inspired by the supplied reference */
+body{background:#111116;color:#e5e3eb}
+.layout{display:flex;flex-direction:column;gap:18px}
+#positionPanel{order:0;padding:20px;background:#111116;border:0;border-radius:0}
+#cameraPanel{order:1}
+#positionPanel>h2{font-size:22px!important;font-weight:500;margin:0 0 16px!important}
+.analysis-board-wrap{width:100%;max-width:680px;margin:0 auto}
+#board.board{width:100%;aspect-ratio:1;margin:0;border:0;border-radius:0;overflow:hidden;background:#b58863;box-shadow:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
+#board .light{background:#f0d9b5}
+#board .dark{background:#b58863}
+#board .sq{font-size:clamp(28px,7vw,62px)}
+#board .piece{font-size:clamp(29px,7vw,64px);transform:none}
+#board .piece.white{color:#fff;-webkit-text-stroke:1px #171717;text-shadow:0 1px 1px #333}
+#board .piece.black{color:#080808;-webkit-text-stroke:0;text-shadow:none}
+.board-help{text-align:center;color:#c9c6d1;font-size:15px;letter-spacing:.3px;margin:16px 0 20px}
+.turn-picker{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;margin:0 auto 18px;color:#d0ced8;font-size:20px}
+.turn-options{display:flex;gap:12px}
+.turn-choice{width:70px;height:70px;border-radius:20px;background:#050506;border:2px solid #44434b;color:#777;padding:0;font-size:45px;line-height:1}
+.turn-choice.active{background:#fff;color:#080808;border:3px solid #b8baff;box-shadow:0 0 18px #aeb5ff66}
+#turn{display:none}
+.board-actions{justify-content:center}
+#positionPanel .engine-settings{margin:16px 0}
+#positionPanel .metric{margin-top:16px}
+#positionPanel .best{background:#1c1c22;border:1px solid #34333d;color:#e8e6ed}
+#positionPanel input,#positionPanel select{background:#1c1c22;border-color:#42414b;color:#eee}
+#positionPanel button{background:#1e1e25;border-color:#44434d;color:#eee}
+#positionPanel button.primary{background:#34354a;border-color:#777ba9}
+#positionPanel .controls{margin-top:16px}
+@media(max-width:720px){
+ #positionPanel{padding:10px 0}
+ #positionPanel>h2{padding:0 12px;font-size:20px!important}
+ #board.board{max-width:none}
+ #board .sq{font-size:clamp(28px,9vw,40px)}
+ #board .piece{font-size:clamp(29px,9vw,42px)}
+ .board-help{font-size:14px;padding:0 10px;margin:14px 0 18px}
+ .turn-picker{font-size:19px;gap:18px}
+ .turn-choice{width:64px;height:64px;font-size:41px;border-radius:18px}
+ #positionPanel .engine-settings,#positionPanel>.metric,#positionPanel>.small,#positionPanel>.best,#positionPanel>label,#positionPanel>#fen,#positionPanel>.controls,#positionPanel>h3,#positionPanel>#moveHistory{margin-left:10px;margin-right:10px}
+ #positionPanel .engine-settings{display:grid}
+ #cameraPanel{margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -113,8 +155,10 @@ header.app-header{background:transparent;border:0;border-radius:0;padding:24px 0
 <div class="small" id="visionStatus">Piece recognition is not loaded. Board location will be outlined automatically when detected.</div>
 <div class="notice">Point the rear camera at a chessboard on another screen. Keep the whole board centered, straight-on and filling most of the camera view. Recognition works best with a clear, standard 2D board and low screen glare.</div>
 </section>
-<section class="panel" id="positionPanel"><h2 style="margin:0;font-size:18px">Position &amp; engine</h2><div class="engine-settings"><label for="engineDepth">Engine strength</label><select id="engineDepth"><option value="3000">Quick · 3 seconds</option><option value="6000">Strong · 6 seconds</option><option value="10000" selected>Very strong · 10 seconds</option><option value="15000">Maximum · 15 seconds</option><option value="25000">Long think · 25 seconds</option></select><button id="autoAnalyze" class="primary" aria-pressed="true">Auto analysis: On</button><button id="stopAnalysis">Stop analysis</button></div><label>Live position board</label><div class="board" id="board"></div>
-<div class="controls"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="boardView">3D board view: Off</button><button id="copyFen">Copy FEN</button></div>
+<section class="panel" id="positionPanel"><h2 style="margin:0;font-size:18px">Position &amp; engine</h2><div class="engine-settings"><label for="engineDepth">Engine strength</label><select id="engineDepth"><option value="3000">Quick · 3 seconds</option><option value="6000">Strong · 6 seconds</option><option value="10000" selected>Very strong · 10 seconds</option><option value="15000">Maximum · 15 seconds</option><option value="25000">Long think · 25 seconds</option></select><button id="autoAnalyze" class="primary" aria-pressed="true">Auto analysis: On</button><button id="stopAnalysis">Stop analysis</button></div><div class="analysis-board-wrap"><div class="board" id="board"></div></div>
+<div class="board-help" id="boardHelp">Tap a piece to move it, or turn on edit mode to add, change or clear pieces.</div>
+<div class="turn-picker"><span>Whose turn is it?</span><div class="turn-options"><button id="whiteTurn" class="turn-choice active" aria-label="White to move">♔</button><button id="blackTurn" class="turn-choice" aria-label="Black to move">♚</button></div></div>
+<div class="controls board-actions"><button id="editMode">Edit position: Off</button><button id="undo">Undo move</button><button id="flip">Flip board</button><button id="boardView">3D board view: Off</button><button id="copyFen">Copy FEN</button></div>
 <div class="metric" id="eval">Engine idle</div><div class="small" id="engineStatus">Load the engine to analyze a position.</div><div class="best" id="best">Best move will appear here.</div>
 <div class="best" id="coach"><strong>Human-style coach</strong><br>Analyze a position to get a plain-language explanation of the engine’s move.</div>
 <label for="fen">FEN position</label><input id="fen" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
@@ -153,7 +197,7 @@ function draw(){
  el.type='button';el.className='sq '+(((rank+file)%2)?'dark':'light');if(selected===sq)el.classList.add('selected');if(dest.includes(sq))el.classList.add(p?'capture':'target');if(last&&(last.from===sq||last.to===sq))el.classList.add('last');
  if(p){const piece=document.createElement('span');piece.className='piece '+(p.color==='w'?'white':'black');piece.textContent=glyph[p.color==='w'?p.type.toUpperCase():p.type];el.appendChild(piece);}
  const coord=document.createElement('span');coord.className='coord';coord.textContent=(file===0?sq[1]:'')+(rank===7?String.fromCharCode(97+file):'');el.appendChild(coord);el.title=sq;el.onclick=()=>tapSquare(sq);board.appendChild(el);}
- fenInput.value=game.fen();$('turn').textContent='Side to move: '+(game.turn()==='w'?'White':'Black');$('editMode').textContent='Edit position: '+(editMode?'On':'Off');$('undo').disabled=hist.length===0;
+ fenInput.value=game.fen();$('turn').textContent='Side to move: '+(game.turn()==='w'?'White':'Black');$('whiteTurn').classList.toggle('active',game.turn()==='w');$('blackTurn').classList.toggle('active',game.turn()==='b');$('boardHelp').textContent=editMode?'Tap a square to add, change or clear a piece.':'Tap a piece to move it, or turn on edit mode to change the position.';$('editMode').textContent='Edit position: '+(editMode?'On':'Off');$('undo').disabled=hist.length===0;
  const list=$('moveHistory');list.innerHTML='';['Move','White','Black'].forEach(t=>{const d=document.createElement('div');d.textContent=t;list.appendChild(d);});
  for(let i=0;i<hist.length;i+=2){[String(Math.floor(i/2)+1)+'.',hist[i].san,hist[i+1]?hist[i+1].san:'…'].forEach(t=>{const d=document.createElement('div');d.textContent=t;list.appendChild(d);});}
  $('manualStatus').textContent=(editMode?'Edit mode: choose a piece, then tap a square. ':'')+(game.in_checkmate()?'Checkmate':game.in_stalemate()?'Stalemate':game.in_draw()?'Draw':game.in_check()?'Check':(game.turn()==='w'?'White':'Black')+' to move');
@@ -164,6 +208,8 @@ function tapSquare(sq){if(editMode){const v=$('piece').value;if(v==='')game.remo
 $('load').onclick=()=>{try{setFen(fenInput.value);$('engineStatus').textContent='Position loaded.';}catch(e){alert(e.message)}};
 $('reset').onclick=()=>{editMode=false;setFen(START);};
 $('turn').onclick=()=>{const f=game.fen().split(' ');f[1]=game.turn()==='w'?'b':'w';try{setFen(f.join(' '));}catch(e){alert(e.message)}};
+function setTurn(color){const f=game.fen().split(' ');f[1]=color;try{setFen(f.join(' '));}catch(e){alert(e.message);}}
+$('whiteTurn').onclick=()=>setTurn('w');$('blackTurn').onclick=()=>setTurn('b');
 $('editMode').onclick=()=>{editMode=!editMode;selected=null;draw();};$('undo').onclick=()=>{if(game.undo()){selected=null;draw();queueAutoAnalysis();}};$('flip').onclick=()=>{flipped=!flipped;draw();};let board3D=false;$('boardView').onclick=()=>{board3D=!board3D;board.classList.toggle('view-3d',board3D);$('boardView').textContent='3D board view: '+(board3D?'On':'Off');};
 $('copyFen').onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());$('manualStatus').textContent='FEN copied.';}catch(e){$('manualStatus').textContent='Copy unavailable. Select the FEN field to copy.';}};
 function camera(on){$('dot').classList.toggle('on',on);$('camStatus').textContent=on?'Camera live · '+$('video').videoWidth+'×'+$('video').videoHeight:'Camera is off';}
