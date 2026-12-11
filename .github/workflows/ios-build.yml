@@ -1,0 +1,46 @@
+name: Build BoardWatch iOS project
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/ios-build.yml"
+    branches: ["main"]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Capacitor
+        run: npm install
+      - name: Prepare app assets and Stockfish
+        run: |
+          npm run build:web
+          curl -fL https://registry.npmjs.org/stockfish/-/stockfish-19.0.1.tgz -o /tmp/stockfish.tgz
+          mkdir -p /tmp/sf
+          tar -xzf /tmp/stockfish.tgz -C /tmp/sf package/bin/stockfish-19-lite-single.js package/bin/stockfish-19-lite-single.wasm
+          cp /tmp/sf/package/bin/stockfish-19-lite-single.js www/engine/
+          cp /tmp/sf/package/bin/stockfish-19-lite-single.wasm www/engine/
+      - name: Generate native iOS project
+        run: npx cap add ios
+      - name: Configure camera permission
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'BoardWatch uses the camera to recognize the chessboard and pieces.'" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'BoardWatch can use a chessboard image you choose for recognition.'" ios/App/App/Info.plist
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/BoardWatch-Chess.xcarchive" CODE_SIGNING_ALLOWED=NO archive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoardWatch-iOS-unsigned-archive
+          path: BoardWatch-Chess.xcarchive
+          retention-days: 14
