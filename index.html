@@ -265,7 +265,7 @@ function explainBestMove(fen,uci){
   if(!reasons.length)reasons.push('improves piece activity and keeps the position coordinated');
   const score=engineLines.get(1);
   let evalText='';
-  if(score){const cp=(g.turn()==='w'?score.cp:-score.cp)/100;evalText=' The evaluation is about '+(cp>0?'+':'')+cp.toFixed(2)+' for White.';}
+  if(score){const cp=(fen.split(/\\s+/)[1]==='w'?score.cp:-score.cp)/100;evalText=' The evaluation is about '+(cp>0?'+':'')+cp.toFixed(2)+' for White.';}
   return '<strong>'+turn+' should play '+move.san+'.</strong> This move '+reasons.join(' and ')+'.'+evalText;
  }catch(e){return 'The engine found a move, but its explanation could not be generated.';}
 }
