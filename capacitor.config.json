@@ -1,0 +1,12 @@
+{
+  "appId": "com.boardwatch.chess",
+  "appName": "BoardWatch Chess",
+  "webDir": "www",
+  "server": {
+    "iosScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#10151d"
+  }
+}
