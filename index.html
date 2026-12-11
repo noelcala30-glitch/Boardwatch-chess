@@ -48,7 +48,7 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <h2 style="margin:0 0 10px;font-size:18px">Live camera</h2>
 <div class="camera-wrap"><video id="video" autoplay muted playsinline></video><div class="camera-guide" aria-hidden="true"></div><canvas id="overlay"></canvas></div>
 <div hidden><canvas id="uploadedImage"></canvas><canvas id="sobelCanvas"></canvas><canvas id="resultCanvas"></canvas></div>
-<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div><div class="controls"><select id="cameraChoice" aria-label="Camera choice"><option value="environment">Rear camera</option><option value="user">Front camera</option></select><select id="resolutionChoice" aria-label="Camera resolution"><option value="1280">HD 720p · faster scanning</option><option value="1920" selected>Full HD 1080p · clearer pieces</option><option value="3840">4K if supported</option></select><select id="scanSpeed" aria-label="Scan interval"><option value="100">Fast scan</option><option value="160" selected>Balanced scan</option><option value="260">Low load</option><option value="420">Battery saver</option></select></div><div class="camera-tools"><label class="wide" for="zoom">Camera zoom <span id="zoomValue">Auto</span></label><input class="wide" id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><button id="torch" disabled>Flashlight unavailable</button><button id="focus" disabled>Continuous focus</button><button id="cameraReset" disabled>Reset camera</button></div>
+<div class="status"><span id="dot" class="dot"></span><span id="camStatus">Camera is off</span></div><div class="controls"><select id="cameraChoice" aria-label="Camera choice"><option value="environment">Rear camera</option><option value="user">Front camera</option></select><select id="resolutionChoice" aria-label="Camera resolution"><option value="1280">HD 720p · faster scanning</option><option value="1920" selected>Full HD 1080p · clearer pieces</option><option value="3840">4K if supported</option></select><select id="scanSpeed" aria-label="Scan interval"><option value="100">Fast scan</option><option value="160">Balanced scan</option><option value="100" selected>Fast scan</option><option value="260">Low load</option><option value="420">Battery saver</option></select></div><div class="camera-tools"><label class="wide" for="zoom">Camera zoom <span id="zoomValue">Auto</span></label><input class="wide" id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><button id="torch" disabled>Flashlight unavailable</button><button id="focus" disabled>Continuous focus</button><button id="cameraReset" disabled>Reset camera</button></div>
 <div class="controls"><button class="primary" id="start">Start camera</button><button id="stop" disabled>Stop camera</button></div>
 <div class="controls"><button id="recognize" disabled>Load recognition</button><button id="autoScan" disabled>Start live scan</button><button id="captureScan" disabled>Capture & scan</button></div>
 
@@ -157,17 +157,25 @@ function drawDetectedBoard(result,sourceWidth,sourceHeight){
  ctx.fillStyle='#35f2a0';ctx.font='bold 12px system-ui';ctx.fillText('BOARD FOUND',Math.max(4,x+4),Math.max(14,y-7));ctx.restore();
 }
 function hasBothKings(placement){const flat=placement.replace(/[1-8/]/g,'');return (flat.match(/K/g)||[]).length===1&&(flat.match(/k/g)||[]).length===1;}
-async function makeScanBitmap(video){const maxEdge=1920,scale=Math.min(1,maxEdge/Math.max(video.videoWidth,video.videoHeight));if(scale<1){const width=Math.max(1,Math.round(video.videoWidth*scale)),height=Math.max(1,Math.round(video.videoHeight*scale));try{return await createImageBitmap(video,{resizeWidth:width,resizeHeight:height,resizeQuality:'high'});}catch(e){}}return createImageBitmap(video);}
+async function makeScanBitmap(video){return createImageBitmap(video);}
 async function recognizeFocused(bitmap){
- const first=await recognizer.recognize(bitmap);if(!first||!first.corners)return first;
- const c=first.corners,W=bitmap.width,H=bitmap.height,pad=.06;
+ // 1080p capture stays full-resolution, but board detection runs on a small proxy frame.
+ // The second pass crops the original full-resolution frame, preserving piece detail.
+ const W=bitmap.width,H=bitmap.height,detectMax=960,scale=Math.min(1,detectMax/Math.max(W,H));
+ let detect=bitmap,ownsDetect=false;
+ if(scale<1){try{detect=await createImageBitmap(bitmap,{resizeWidth:Math.max(1,Math.round(W*scale)),resizeHeight:Math.max(1,Math.round(H*scale)),resizeQuality:'low'});ownsDetect=true;}catch(e){}}
+ let first;
+ try{first=await recognizer.recognize(detect);}finally{if(ownsDetect)detect.close();}
+ if(!first||!first.corners)return first;
+ const dc=first.corners,kx=W/(detect.width||W),ky=H/(detect.height||H);
+ const c={x0:dc.x0*kx,x1:dc.x1*kx,y0:dc.y0*ky,y1:dc.y1*ky},pad=.06;
  const side=Math.min(Math.min(W,H),Math.max(c.x1-c.x0,c.y1-c.y0)*(1+pad*2));
  const cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2,left=Math.max(0,Math.min(W-side,cx-side/2)),top=Math.max(0,Math.min(H-side,cy-side/2));
- let crop;try{crop=await createImageBitmap(bitmap,left,top,side,side,{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high'});}catch(e){return first;}
+ let crop;try{crop=await createImageBitmap(bitmap,left,top,side,side,{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high'});}catch(e){return {...first,corners:c};}
  let focused;try{focused=await recognizer.recognize(crop);}finally{crop.close();}
- if(!focused)return first;
+ if(!focused)return {...first,corners:c};
  const useFocused=focused.reliable&&!first.reliable||focused.meanConfidence>first.meanConfidence;
- if(!useFocused)return first;
+ if(!useFocused)return {...first,corners:c};
  const k=side/1024,fc=focused.corners;
  return {...focused,corners:{x0:left+fc.x0*k,x1:left+fc.x1*k,y0:top+fc.y0*k,y1:top+fc.y1*k}};
 }
