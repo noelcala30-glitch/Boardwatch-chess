@@ -38,6 +38,13 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 .best{padding:12px;border-radius:10px;background:#142b22;border:1px solid #2d654c;margin-top:10px}
 .notice{font-size:12px;color:#c7b98d;line-height:1.45;margin-top:10px}
 @media(max-width:720px){main{padding:8px;gap:8px}.layout{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:7px;align-items:start}.panel{padding:8px;border-radius:12px}.camera-wrap{aspect-ratio:4/3}.camera-guide{inset:8%}.sq{font-size:clamp(15px,5.7vw,27px)}.piece{font-size:clamp(16px,5.8vw,27px)}.board{border-width:5px;margin-top:7px}.camera-tools{gap:5px}.camera-tools button,.controls button{padding:7px 5px;font-size:11px}.controls{gap:5px}.controls select{font-size:11px;padding:7px 4px}.panel h2{font-size:15px!important}.metric{font-size:19px}#fen{font-size:10px;padding:7px}.small,.notice{font-size:10px}.sq .coord{font-size:7px;left:2px;top:1px}.best{padding:8px;font-size:12px}.move-list{grid-template-columns:26px 1fr 1fr;gap:3px}.move-list div{padding:5px 3px;font-size:10px}}
+
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.review-grid textarea{min-height:92px;resize:vertical}
+.review-graph{width:100%;height:130px;background:#101923;border:1px solid #334255;border-radius:10px;display:block}
+.review-row{display:grid;grid-template-columns:38px 1fr 90px;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #2b3949;font-size:13px}
+.grade{font-weight:700;text-align:right}.grade.good{color:#78d6a5}.grade.bad{color:#ff9b83}.grade.neutral{color:#d8c58a}
+@media(max-width:720px){.review-grid{grid-template-columns:1fr}.review-row{grid-template-columns:28px 1fr 74px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -66,6 +73,16 @@ input,select{width:100%;background:#101923;color:white;border:1px solid #40536a;
 <div class="controls"><select id="piece" aria-label="Piece to place"><option value="">Erase square</option><option value="P">White pawn</option><option value="N">White knight</option><option value="B">White bishop</option><option value="R">White rook</option><option value="Q">White queen</option><option value="K">White king</option><option value="p">Black pawn</option><option value="n">Black knight</option><option value="b">Black bishop</option><option value="r">Black rook</option><option value="q">Black queen</option><option value="k">Black king</option></select><button id="turn">Side to move: White</button></div><h3 style="font-size:14px;margin:14px 0 5px">Move list</h3><div id="moveHistory" class="move-list"></div>
 </section></div>
 <section class="panel"><h2 style="margin:0 0 8px;font-size:18px">Engine output</h2><div id="lines" class="moves">No analysis yet.</div><p class="small">The green arrow marks Stockfish 19’s single best move. Longer searches give Stockfish more time to find tactical replies. Very long searches use more battery and may heat the phone.</p><p class="notice">Camera recognition runs in your browser. Keep the board steady and check the detected position before analyzing. The model does not read the game's move clock or reliably determine whose turn it is, so use the side-to-move button when needed.</p></section>
+
+<section class="panel" id="reviewPanel">
+<h2 style="margin:0 0 8px;font-size:18px">Game review &amp; imports</h2>
+<p class="small">Import a PGN game, review every move with Stockfish 19, and inspect how the evaluation changed.</p>
+<div class="review-grid">
+<div><label for="pgnInput">Paste PGN</label><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6'></textarea><div class="controls"><button id="loadPgn" class="primary">Import PGN</button><button id="exportPgn">Copy PGN</button></div></div>
+<div><label>Evaluation graph</label><canvas id="reviewGraph" class="review-graph" width="600" height="160"></canvas><div class="small" id="reviewStatus">Import a game, then run a review.</div><div class="controls"><button id="reviewGame" class="primary">Review all moves</button><button id="cancelReview">Cancel review</button></div></div>
+</div>
+<h3 style="font-size:14px;margin:14px 0 5px">Move-by-move verdicts</h3><div id="reviewMoves" class="moves">No game reviewed yet.</div>
+</section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -74,7 +91,7 @@ const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'
 let game=new Chess(),worker=null,stream=null,selected=null,flipped=false,editMode=false;
 let engineReady=false,engineLoading=false,pendingAnalysisFen=null,engineLines=new Map(),autoAnalysisTimer=null;
 let recognizer=null,resolveOrientationFn=null,placementToFenFn=null,scanTimer=null,scanBusy=false,lastDetected='',stableCount=0,scanHistory=[],engineHandshakeTimer=null,cameraTrack=null,cameraCaps=null,lastBoardScan=null;
-let autoAnalysisEnabled=true,analysisDepth=10000;
+let autoAnalysisEnabled=true,analysisDepth=10000,reviewJob=null;
 const board=document.getElementById('board'),fenInput=document.getElementById('fen'),$=id=>document.getElementById(id);
 function setFen(f){const next=new Chess();if(!next.load(f.trim()))throw Error('Invalid FEN');if(next.fen()===game.fen())return;game=next;selected=null;draw();queueAutoAnalysis();}
 function queueAutoAnalysis(){clearTimeout(autoAnalysisTimer);if(!autoAnalysisEnabled){$('engineStatus').textContent='Position changed · automatic analysis is paused';return;}$('engineStatus').textContent='Position changed · auto analysis queued';$('best').textContent='Waiting for Stockfish 19…';autoAnalysisTimer=setTimeout(()=>runAnalysis(game.fen()),350);}
@@ -214,6 +231,63 @@ function startAutoScan(){if(!recognizer||!stream){$('visionStatus').textContent=
 function stopAutoScan(){if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}$('autoScan').textContent='Start live scan';}
 $('autoScan').onclick=()=>scanTimer?stopAutoScan():startAutoScan();
 $('captureScan').onclick=async()=>{if(!recognizer){$('visionStatus').textContent='Load recognition first.';return;}if(!stream){$('visionStatus').textContent='Start the camera first.';return;}if(scanBusy)return;scanBusy=true;$('visionStatus').textContent='Capturing a still frame…';try{const bitmap=await makeScanBitmap($('video')),scanWidth=bitmap.width,scanHeight=bitmap.height;let result;try{result=await recognizeFocused(bitmap);}finally{bitmap.close();}if(!result||!result.reliable){$('visionStatus').textContent='Could not read the full board clearly. Center it inside the guide and try again.';return;}if(!hasBothKings(result.placement)){drawDetectedBoard(result);$('visionStatus').textContent='Board found, but both kings could not be identified. Check the image and try again.';return;}const oriented=resolveOrientationFn(result.placement),fen=placementToFenFn(oriented.placement,game.turn());drawDetectedBoard(result,scanWidth,scanHeight);resetScanConsensus();setFen(fen);$('visionStatus').textContent='Captured position · '+Math.round(result.meanConfidence*100)+'% confidence · '+oriented.orientation+' side at bottom. Confirm whose turn it is.';}catch(e){$('visionStatus').textContent='Capture scan failed: '+(e.message||e);}finally{scanBusy=false;}};
+
+function drawReviewGraph(values){
+ const canvas=$('reviewGraph'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#40536a';ctx.lineWidth=1;
+ for(let i=1;i<4;i++){const y=h*i/4;ctx.beginPath();ctx.moveTo(12,y);ctx.lineTo(w-12,y);ctx.stroke();}
+ ctx.strokeStyle='#78d6a5';ctx.lineWidth=3;ctx.beginPath();
+ const max=5,min=-5;
+ values.forEach((v,i)=>{const x=12+(w-24)*(values.length<2?0:i/(values.length-1));const clamped=Math.max(min,Math.min(max,v/100));const y=h-12-(clamped-min)/(max-min)*(h-24);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+ ctx.stroke();ctx.fillStyle='#9eacbd';ctx.font='12px system-ui';ctx.fillText('+5',14,14);ctx.fillText('0',14,h/2);ctx.fillText('-5',14,h-4);
+}
+function cancelReview(){reviewJob=null;$('reviewStatus').textContent='Review cancelled.';if(worker&&engineReady)worker.postMessage('stop');}
+function reviewPositionDone(){
+ if(!reviewJob)return;
+ reviewJob.values.push(reviewJob.currentCp);
+ reviewJob.index++;
+ if(reviewJob.index>=reviewJob.fens.length){finishReview();return;}
+ startReviewPosition();
+}
+function startReviewPosition(){
+ if(!reviewJob||!worker||!engineReady)return;
+ const fen=reviewJob.fens[reviewJob.index];window.reviewFen=fen;reviewJob.currentCp=0;
+ $('reviewStatus').textContent='Analyzing position '+(reviewJob.index+1)+' of '+reviewJob.fens.length+'…';
+ worker.postMessage('position fen '+fen);worker.postMessage('go movetime 650');
+}
+function finishReview(){
+ const job=reviewJob;if(!job)return;reviewJob=null;
+ const rows=[];
+ for(let i=1;i<job.fens.length;i++){
+  const before=job.values[i-1],after=job.values[i],mover=(job.fens[i-1].split(' ')[1]==='w')?'White':'Black';
+  const loss=mover==='White'?before-after:after-before;
+  const cpLoss=Math.max(0,loss);
+  let grade=cpLoss<25?'Best':cpLoss<60?'Excellent':cpLoss<120?'Good':cpLoss<250?'Inaccuracy':cpLoss<500?'Mistake':'Blunder';
+  rows.push({move:job.moves[i-1],grade,loss:cpLoss});
+ }
+ const host=$('reviewMoves');host.innerHTML='';
+ rows.forEach((r,i)=>{const d=document.createElement('div');d.className='review-row';const n=document.createElement('span');n.textContent=String(i+1)+'.';const m=document.createElement('span');m.textContent=r.move;const g=document.createElement('span');g.className='grade '+(r.loss<60?'good':r.loss>=250?'bad':'neutral');g.textContent=r.grade;d.append(n,m,g);host.appendChild(d);});
+ const avg=rows.length?rows.reduce((s,x)=>s+x.loss,0)/rows.length:0;
+ $('reviewStatus').textContent='Review complete · '+rows.length+' moves · average evaluation loss '+(avg/100).toFixed(2)+' pawns. Estimates depend on the short search time.';
+ drawReviewGraph(job.values);
+}
+function runGameReview(){
+ if(!game.history().length){$('reviewStatus').textContent='Load or play a game first.';return;}
+ if(!worker||!engineReady){$('reviewStatus').textContent='Loading Stockfish 19…';startEngine();$('reviewStatus').textContent='Engine is starting. Tap Review all moves again when it is ready.';return;}
+ cancelReview();
+ const replay=new Chess(),moves=game.history({verbose:true}),fens=[replay.fen()],sans=[];
+ for(const m of moves){const played=replay.move({from:m.from,to:m.to,promotion:m.promotion||'q'});if(!played)break;sans.push(played.san);fens.push(replay.fen());}
+ reviewJob={fens,moves:sans,values:[],index:0,currentCp:0};
+ $('reviewMoves').textContent='Review in progress…';startReviewPosition();
+}
+$('loadPgn').onclick=()=>{
+ const raw=$('pgnInput').value.trim();if(!raw){$('reviewStatus').textContent='Paste a PGN first.';return;}
+ const next=new Chess();if(!next.load_pgn(raw,{sloppy:true})){ $('reviewStatus').textContent='Could not read that PGN. Check its move notation.';return;}
+ game=next;selected=null;editMode=false;draw();queueAutoAnalysis();$('reviewStatus').textContent='PGN imported · '+game.history().length+' half-moves loaded.';
+};
+$('exportPgn').onclick=async()=>{try{await navigator.clipboard.writeText(game.pgn());$('reviewStatus').textContent='PGN copied.';}catch(e){$('reviewStatus').textContent='Clipboard unavailable.';}};
+$('reviewGame').onclick=runGameReview;$('cancelReview').onclick=cancelReview;
+
 function uciPvToSan(fen,pv){try{const g=new Chess(fen);return pv.trim().split(/\s+/).slice(0,12).map(m=>{if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))return m;const move=g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]||'q'});return move?move.san:m;}).join(' ');}catch(e){return pv;}}
 function renderEngineArrows(){
  const old=board.querySelector('.engine-arrows');if(old)old.remove();
@@ -243,8 +317,8 @@ async function startEngine(){if(worker||engineLoading)return;engineLoading=true;
    if(s.startsWith('id name'))$('engineStatus').textContent=s.replace(/^id name /,'')+' · initializing';
    if(s==='uciok'&&!gotUci){gotUci=true;worker.postMessage('setoption name Threads value 1');worker.postMessage('setoption name Hash value 128');worker.postMessage('setoption name MultiPV value 1');worker.postMessage('setoption name Skill Level value 20');worker.postMessage('isready');return;}
    if(s==='readyok'){clearTimeout(engineHandshakeTimer);engineReady=true;engineLoading=false;$('engineStatus').textContent='Stockfish 19 ready · maximum skill · 128 MB hash';if(pendingAnalysisFen){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}return;}
-   if(s.startsWith('info ')){const depth=+(s.match(/\bdepth (\d+)/)||[])[1]||0,idx=+(s.match(/\bmultipv (\d+)/)||[])[1]||1,cpMatch=s.match(/\bscore cp (-?\d+)/),mateMatch=s.match(/\bscore mate (-?\d+)/),pv=(s.match(/\bpv (.+)$/)||[])[1];if(pv&&(cpMatch||mateMatch)){engineLines.set(idx,{depth,cp:cpMatch?+cpMatch[1]:0,mate:mateMatch?+mateMatch[1]:null,pv,fen:window.analysisFen||game.fen()});renderEngineLines();const top=engineLines.get(1);if(top)$('eval').textContent=top.mate!==null?'Mate in '+top.mate:(top.cp/100).toFixed(2);}}
-   if(s.startsWith('bestmove')){$('engineStatus').textContent='Analysis complete · Stockfish 19';const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+uciPvToSan(window.analysisFen||game.fen(),m):'No legal move found';$('coach').innerHTML='<strong>Human-style coach</strong><br>'+(m&&m!=='(none)'?explainBestMove(window.analysisFen||game.fen(),m):'No legal move available in this position.')+'<div class="small">Engine-based explanation, not a separate human or AI opponent.</div>';}
+   if(s.startsWith('info ')){const reviewCp=s.match(/\\bscore cp (-?\\d+)/);const reviewMate=s.match(/\\bscore mate (-?\\d+)/);if(reviewJob&&(reviewCp||reviewMate)){const raw=reviewMate?(+reviewMate[1]>0?100000:-100000):+reviewCp[1];reviewJob.currentCp=(window.reviewFen||reviewJob.fens[reviewJob.index]).split(' ')[1]==='w'?raw:-raw;}const depth=+(s.match(/\bdepth (\d+)/)||[])[1]||0,idx=+(s.match(/\bmultipv (\d+)/)||[])[1]||1,cpMatch=s.match(/\bscore cp (-?\d+)/),mateMatch=s.match(/\bscore mate (-?\d+)/),pv=(s.match(/\bpv (.+)$/)||[])[1];if(pv&&(cpMatch||mateMatch)){engineLines.set(idx,{depth,cp:cpMatch?+cpMatch[1]:0,mate:mateMatch?+mateMatch[1]:null,pv,fen:window.analysisFen||game.fen()});renderEngineLines();const top=engineLines.get(1);if(top)$('eval').textContent=top.mate!==null?'Mate in '+top.mate:(top.cp/100).toFixed(2);}}
+   if(s.startsWith('bestmove')){if(reviewJob){reviewPositionDone();return;}$('engineStatus').textContent='Analysis complete · Stockfish 19';const m=s.split(/\s+/)[1];$('best').textContent=m&&m!=='(none)'?'Best move: '+uciPvToSan(window.analysisFen||game.fen(),m):'No legal move found';$('coach').innerHTML='<strong>Human-style coach</strong><br>'+(m&&m!=='(none)'?explainBestMove(window.analysisFen||game.fen(),m):'No legal move available in this position.')+'<div class="small">Engine-based explanation, not a separate human or AI opponent.</div>';}
   };
   worker.onerror=e=>{clearTimeout(engineHandshakeTimer);engineLoading=false;engineReady=false;if(worker){worker.terminate();worker=null;}$('engineStatus').textContent='Stockfish worker error. Check connection, then tap Analyze again.';$('eval').textContent='Engine unavailable';};
   worker.onmessageerror=()=>{$('engineStatus').textContent='Could not read Stockfish response.';};
@@ -269,7 +343,7 @@ function explainBestMove(fen,uci){
   return '<strong>'+turn+' should play '+move.san+'.</strong> This move '+reasons.join(' and ')+'.'+evalText;
  }catch(e){return 'The engine found a move, but its explanation could not be generated.';}
 }
-function runAnalysis(fen){if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best move…';$('coach').innerHTML='<strong>Human-style coach</strong><br>Reviewing the position and candidate move…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 thinking for '+(analysisDepth/1000)+' seconds · maximum skill';$('lines').textContent='Searching for tactical replies and hanging pieces…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go movetime '+analysisDepth);}
+function runAnalysis(fen){if(reviewJob)cancelReview();if(!worker||!engineReady){pendingAnalysisFen=fen;startEngine();return;}window.analysisFen=fen;engineLines.clear();$('best').textContent='Calculating best move…';$('coach').innerHTML='<strong>Human-style coach</strong><br>Reviewing the position and candidate move…';$('eval').textContent='Analyzing…';$('engineStatus').textContent='Stockfish 19 thinking for '+(analysisDepth/1000)+' seconds · maximum skill';$('lines').textContent='Searching for tactical replies and hanging pieces…';worker.postMessage('stop');worker.postMessage('position fen '+fen);worker.postMessage('go movetime '+analysisDepth);}
 $('analyze').onclick=()=>{pendingAnalysisFen=game.fen();if(engineReady){const f=pendingAnalysisFen;pendingAnalysisFen=null;runAnalysis(f);}else{startEngine();$('engineStatus').textContent='Starting Stockfish 19…';$('best').textContent='Waiting for engine…';}};
 
 $('engineDepth').onchange=()=>{analysisDepth=+$('engineDepth').value;if(autoAnalysisEnabled)queueAutoAnalysis();};
